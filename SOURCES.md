@@ -1,8 +1,8 @@
 # Design sources
 
-本仓库目前包含原创设计计划，参考以下项目的组织方法。它不是上游项目的分支、官方集成或运行时依赖；尚未复制上游角色提示词、脚本或模板。
+本仓库包含原创流程、角色 Skill 和模板，参考以下项目的组织方法。它不是上游项目的分支、官方集成或运行时依赖；没有复制上游角色提示词、脚本或模板；链接保留用于追溯设计来源。
 
-固定参考版本记录于 2026-12-01。实施时应核对该版本中的具体内容及许可证；如复制或改写上游内容，保留相应的版权、许可和来源说明。首个可安装版本发布前确定本仓库许可证。
+固定参考版本记录于 2026-12-01。实施时应核对该版本中的具体内容及许可证；如复制或改写上游内容，保留相应的版权、许可和来源说明。本轮为源码与模板阶段；正式发行版本前确定本仓库许可证。
 
 | 来源 | 固定提交 | 采用范围 |
 | --- | --- | --- |
@@ -13,6 +13,7 @@
 
 - [BMAD：定制](https://github.com/bmad-code-org/BMAD-METHOD/blob/6f79ae327c59d65be3ee502c0fd0fd625caa7978/docs/customize/customize-bmad.md)
 - [BMAD：构建与验证](https://github.com/bmad-code-org/BMAD-METHOD/blob/6f79ae327c59d65be3ee502c0fd0fd625caa7978/docs/build/build-a-change.md)
+- [BMAD：Product Manager](https://github.com/bmad-code-org/BMAD-METHOD/blob/6f79ae327c59d65be3ee502c0fd0fd625caa7978/docs/agents/john-pm.md) — 参考从用户问题形成需求的方法；本仓库将 PM 收敛为功能调研与 feature 定义。
 - [BMAD：Skills 与 Agents](https://github.com/bmad-code-org/BMAD-METHOD/blob/6f79ae327c59d65be3ee502c0fd0fd625caa7978/docs/reference/skills-and-agents.md)
 - [Agency：Project Shepherd](https://github.com/msitarzewski/agency-agents/blob/8ae6164602c95ca78828b148b9052460ee426885/project-management/project-management-project-shepherd.md)
 - [Agency：Content Creator](https://github.com/msitarzewski/agency-agents/blob/8ae6164602c95ca78828b148b9052460ee426885/marketing/marketing-content-creator.md)

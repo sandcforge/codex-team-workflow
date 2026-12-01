@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "template_version": "0.1.0",
+  "workflow_version": "0.1.0",
+  "project": {
+    "name": null,
+    "goal": null,
+    "repository": ".",
+    "task_prefix": "TASK",
+    "output_language": null
+  },
+  "preferences": {
+    "conversation_language": "zh-CN",
+    "report_detail": "normal"
+  },
+  "roles": {
+    "gm": {
+      "enabled": true,
+      "profile": "team/gm/PROFILE.md",
+      "skill": "team-gm",
+      "methods": [
+        "coordination",
+        "evidence"
+      ]
+    },
+    "operation": {
+      "enabled": true,
+      "profile": "team/operation/PROFILE.md",
+      "skill": "team-operation",
+      "methods": [
+        "content"
+      ]
+    },
+    "pm": {
+      "enabled": true,
+      "profile": "team/pm/PROFILE.md",
+      "skill": "team-pm",
+      "methods": [
+        "product",
+        "evidence"
+      ]
+    },
+    "cto": {
+      "enabled": true,
+      "profile": "team/cto/PROFILE.md",
+      "skill": "team-cto",
+      "methods": [
+        "evidence"
+      ]
+    }
+  },
+  "rules": {
+    "project": [
+      "AGENTS.md"
+    ],
+    "development": [],
+    "release": []
+  },
+  "records": {
+    "registry": "coordination/TEAM_REGISTRY.json",
+    "authorization": "coordination/TEAM_AUTHORIZATION.json",
+    "task_index": "coordination/TASK_INDEX.json",
+    "task_root": "coordination/tasks"
+  }
+}
