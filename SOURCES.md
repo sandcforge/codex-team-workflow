@@ -1,0 +1,22 @@
+# Design sources
+
+本仓库目前包含原创设计计划，参考以下项目的组织方法。它不是上游项目的分支、官方集成或运行时依赖；尚未复制上游角色提示词、脚本或模板。
+
+固定参考版本记录于 2026-12-01。实施时应核对该版本中的具体内容及许可证；如复制或改写上游内容，保留相应的版权、许可和来源说明。首个可安装版本发布前确定本仓库许可证。
+
+| 来源 | 固定提交 | 采用范围 |
+| --- | --- | --- |
+| [BMAD-METHOD](https://github.com/bmad-code-org/BMAD-METHOD) | [`6f79ae327c59d65be3ee502c0fd0fd625caa7978`](https://github.com/bmad-code-org/BMAD-METHOD/tree/6f79ae327c59d65be3ee502c0fd0fd625caa7978) | 流程轻重选择、交付与验证闭环、通用配置与项目定制分离 |
+| [Agency Agents](https://github.com/msitarzewski/agency-agents) | [`8ae6164602c95ca78828b148b9052460ee426885`](https://github.com/msitarzewski/agency-agents/tree/8ae6164602c95ca78828b148b9052460ee426885) | 少量专业方法，由已有岗位按需使用 |
+
+具体参考入口：
+
+- [BMAD：定制](https://github.com/bmad-code-org/BMAD-METHOD/blob/6f79ae327c59d65be3ee502c0fd0fd625caa7978/docs/customize/customize-bmad.md)
+- [BMAD：构建与验证](https://github.com/bmad-code-org/BMAD-METHOD/blob/6f79ae327c59d65be3ee502c0fd0fd625caa7978/docs/build/build-a-change.md)
+- [BMAD：Skills 与 Agents](https://github.com/bmad-code-org/BMAD-METHOD/blob/6f79ae327c59d65be3ee502c0fd0fd625caa7978/docs/reference/skills-and-agents.md)
+- [Agency：Project Shepherd](https://github.com/msitarzewski/agency-agents/blob/8ae6164602c95ca78828b148b9052460ee426885/project-management/project-management-project-shepherd.md)
+- [Agency：Content Creator](https://github.com/msitarzewski/agency-agents/blob/8ae6164602c95ca78828b148b9052460ee426885/marketing/marketing-content-creator.md)
+- [Agency：Evidence Collector](https://github.com/msitarzewski/agency-agents/blob/8ae6164602c95ca78828b148b9052460ee426885/testing/testing-evidence-collector.md)
+- [Agency：Codex 集成](https://github.com/msitarzewski/agency-agents/blob/8ae6164602c95ca78828b148b9052460ee426885/integrations/codex/README.md)
+
+采用的是适合本方案的原则。上游角色中固定的技术栈、增长数字、路径、工具假设和强制返工规则不自动成为本方案要求。
