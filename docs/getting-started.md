@@ -1,78 +1,68 @@
-# 接入新项目
+# v0.2 接入与使用
 
-当前交付为五个 Skill 和四角色模板，包版本 `0.1.0`。尚未提供初始化 CLI、自动调度或并发状态更新器。下面的安装与初始化是用户选择采用时执行的步骤，仓库开发本身不会替你安装。
+五个 Skill 应相邻安装且版本均为 `0.2.0`。初次安装可使用 Codex 的 skill-installer，从本仓库选择 `skills/team-workflow`、`skills/team-gm`、`skills/team-operation`、`skills/team-pm`、`skills/team-cto`。更新前比较旧版和个人定制，备份到 Skills 目录之外，验证新包后整体替换；不覆盖业务项目 Profile 或运行记录。
 
-## 先从源码使用
+## 新项目初始化指令
 
-尚未安装时，可以让当前 Codex 读取本仓库某个角色的 `SKILL.md`，并指定目标新项目。角色依赖相邻的 `team-workflow`，应保留仓库目录结构。
-
-示例指令中的路径需换成自己的实际路径：
+在目标项目自己的新聊天里发送，补齐项目资料：
 
 ```text
-读取 /path/to/codex-team-workflow/skills/team-pm/SKILL.md，
-在当前新项目中担任 PM，调研“图书列表筛选”功能并写 feature 定义。
-本轮只交付调研和定义，不开始开发。
+使用 $team-workflow v0.2 初始化当前新项目。
+项目名称：【填写】
+项目目标：【填写】
+产品内容语言：【填写】；内部沟通中文。
+
+当前聊天担任 GM。先核对项目目录，预览初始化差异，再创建不冲突的文件。
+采用文件上下文和按任务启动的 subagent，不创建四个固定聊天。
+我授权 GM 在本项目已明确的任务范围内，按需委派 PM、Operation 和 CTO，
+使用全新执行上下文，读取本项目文件，保存交付与检查点，并汇总验收。
+GM 统一维护共享上下文和状态；worker 直接编写的文件限定于任务交付和获授权源码。
+CLI 管理的提交回执、锁和事务文件属于正常提交步骤。
+检查宿主实际加载的记忆设置；不要引入其他项目的业务上下文。
+保留我的模型和推理设置。已有授权不重复确认，业务操作不从角色身份推导许可。
+本轮只初始化并汇报配置结果，不开始业务任务。
 ```
 
-已有 `TEAM_CONFIG.json` 时先按其角色 Profile 工作。没有配置时可以提供功能草稿，但不能声称已有真实团队聊天或完成派单。
+如果 `.codex/config.toml` 已存在，初始化会停在冲突预检，不覆盖它；核对现有设置后合并所需记忆配置，再完成初始化。当前 CLI 不自动迁移 schema 1 的项目；新项目直接使用 schema 2。
 
-## 安装五个 Skill
+## 本地命令
 
-五个目录须放在同一个 Skills 根目录，版本一致。角色入口使用相对路径读取公共协议，单独复制一个角色目录不能完整工作。无需安装原版 BMAD 或 Agency Agents。
-
-在本仓库根目录运行以下命令可复制到个人技能目录。它会先检查全部同名路径，发现已有安装就停止，不覆盖用户内容：
+将 `<skill-dir>` 换为已安装 `team-workflow` 的路径；`--project` 使用规范化绝对目录。安装目录是通用方法，项目目录保存业务资料。
 
 ```sh
-(
-  set -eu
-  skills_root="${CODEX_HOME:-$HOME/.codex}/skills"
-  for source in skills/*; do
-    name="${source##*/}"
-    if [ -e "$skills_root/$name" ] || [ -L "$skills_root/$name" ]; then
-      printf 'Existing skill; compare before updating: %s\n' "$skills_root/$name" >&2
-      exit 1
-    fi
-  done
-  mkdir -p "$skills_root"
-  for source in skills/*; do
-    cp -R "$source" "$skills_root/"
-  done
-)
+python3 <skill-dir>/scripts/team.py --project <project-root> init --name 'Demo' --goal 'Build a reading list' --language en
+python3 <skill-dir>/scripts/team.py --project <project-root> init --name 'Demo' --goal 'Build a reading list' --language en --apply
+python3 <skill-dir>/scripts/team.py --project <project-root> resume
 ```
 
-复制后在目标 Codex 环境确认能发现并加载各 Skill。当前仓库已验证文件结构和相对引用；真实安装后的发现与会话行为仍需在目标环境核对，不能由静态检查推定。
+初始化生成 PROJECT、DECISIONS、四个 Profile / CONTEXT、配置、授权空模板与状态；合并项目 AGENTS 和忽略规则。它不创建真实聊天或派发模型任务。
 
-更新时先比较版本与本地差异、保存旧包，再整体更新五个目录。不要顺带覆盖业务项目的 Profile、授权或任务文件。当前只支持包和项目 `workflow_version` 完全一致；不兼容时保持只读并给出迁移差异。
-
-## 初始化项目文件
-
-可向 Codex 发出：
+## 日常工作
 
 ```text
-用 $team-workflow 在当前新项目初始化 GM、Operation、PM、CTO。
-项目目标是让读者维护自己的图书清单，内部沟通和产品文案用中文。
-先显示文件差异，再创建不冲突的文件；本轮不创建聊天、不派发任务。
+$team-gm 为当前项目调研“阅读状态筛选”功能，先让 PM 定义 feature，
+确认交付后再安排后续工作。项目知识和进度都写入当前项目文件。
 ```
 
-Agent 应按 [bootstrap](../skills/team-workflow/references/bootstrap.md) 把 `assets/project-template/` 内容放入指定项目，并增量合并 `assets/entrypoints/` 的 AGENTS 和忽略规则。不会复制其他项目的数据。
+GM 按规模选择直接执行或委派。PM 做功能研究与定义；Operation 按需要补内容和呈现；CTO 按已确定输入实现。纯研究任务不强制经过全部角色。
 
-必须填写或核实：
+GM 先创建任务并 start，记录 dispatch-begin 后调用宿主原生工具；有 `fork_turns` 时必须设为 none，不复制父聊天历史。派发成功后记录真实句柄并等待。工具不可用时报告未执行，不拿保存文件冒充派发。
 
-- `project.name`、`goal`、`repository`、`output_language`。
-- 需要启用的角色及其 Profile 定制；默认 `gm`、`operation`、`pm`、`cto`。
-- 项目规则、开发和发布说明的实际路径。无相关说明时列表可为空。
-
-项目会生成 `team/<role>/PROFILE.md` 和 `coordination/` 中四份 JSON。注册表、授权、任务索引默认空白。模板中的 `null` 是待配置数据，不是实际项目身份。
-
-## 调用角色
+## 换新聊天恢复
 
 ```text
-$team-gm 明确这个项目的首版目标、优先级与各角色交付。
-$team-pm 调研“标签筛选”功能，比较方案并写 feature brief。
-$team-operation 根据 feature 定义准备页面文案、空状态和素材交接。
-$team-cto 按已确定的 feature 定义实现功能，并给出相关测试证据。
+$team-gm 从当前项目文件恢复工作。
+先运行 resume，说明项目目标、已确认决定、未结任务及下一步。
+不要依赖旧聊天；未知派发先核对，已有结果先验收，不盲目重跑。
 ```
 
-角色入口不会启动常驻 Agent。真实聊天需由用户明确要求创建或登记；实际跨会话发送遵守当前授权与工具能力。同一聊天切换角色属于同一执行者，不算独立复核。
+worker 定期保存 CHECKPOINT.md；新执行会得到旧检查点及结果。GM 接受结果后，另审候选知识再更新 CONTEXT / DECISIONS。未落盘的临时思考不能从文件恢复。
 
-PM 重点产出功能调研及定义，不默认承担项目优先级、资源或发布管理。参见 [四角色演练场景](../examples/new-project/SCENARIO.md) 和 [扩展角色](extending-roles.md)。
+一个项目同一时刻只保留一个当前 GM 调度。锁只串行化 CLI 写入，不会替你识别两个用户聊天是否都在担任 GM。
+
+## 能力边界
+
+- `.codex/config.toml` 中的记忆关闭设置需要宿主信任并加载。原生委派可能继承父设置，不能只凭目标目录判断实际设置。
+- 项目内路径、身份、版本与证据检查是文件协议保护，不是 OS 沙箱。严格访问隔离需另设受限环境。
+- 对外发布、通知、支付等不是 CLI 功能。结果未知时必须核对真实系统，不能保证外部副作用恰好一次。
+- 同一结果的记忆提案一次批量审查应用。剩余旧提案需基于当前上下文重新核对；不提供强制覆盖。

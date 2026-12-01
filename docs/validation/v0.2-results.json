@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "date": "2026-12-01",
+  "runtime_tests": 28,
+  "independent_review_checks": 10,
+  "native_workers": {
+    "project_a": "fresh PM: feature definition from project files",
+    "project_b": "fresh CTO: checkpoint recovered; 7 tests passed"
+  },
+  "native_cold_start_gms": 2,
+  "foreign_marker_checks": "passed for both projects inputs and authored artifacts",
+  "final_fixture_task_statuses": {
+    "project_a": "completed",
+    "project_b": "completed"
+  },
+  "limits": [
+    "Logical input/record isolation; not OS filesystem sandbox isolation.",
+    "Host automatic-memory effective settings were not independently verified by native workers.",
+    "Interrupted prior worker was represented by a labelled checkpoint fixture; filesystem crash recovery was exercised by fault injection."
+  ]
+}

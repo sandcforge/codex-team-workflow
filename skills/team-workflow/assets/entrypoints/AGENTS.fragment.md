@@ -1,9 +1,9 @@
-## Team workflow
+## File-based team workflow
 
-本项目团队配置入口为 `coordination/TEAM_CONFIG.json`。角色职责以配置引用的 Profile 为准，通用方法使用同版本 `team-workflow` 及对应角色 Skill。
+本项目通过同版本 team-workflow 与角色 Skill 工作。入口为 coordination/TEAM_CONFIG.json。GM 用 resume 读取项目上下文和未结任务，不依赖旧聊天或固定成员会话。
 
-默认岗位为 GM（整体协调）、Operation（运营）、PM（产品）、CTO（技术）；仅按本次任务使用相关角色，不强制所有任务经过全员。实际会话和授权以配置引用的记录及当前可核实的用户指令为准。
+GM 在用户授权的本项目任务内按需使用 PM、Operation、CTO subagent，显式使用全新上下文并传入本任务 INPUT 路径。保留用户模型设置，不导入其他项目资料，不让 worker 递归委派。
 
-恢复工作从任务索引找到各任务唯一状态文件；没有真实聊天登记时不得假称已派发。单个负责人维护自己的状态，当前模板阶段仅支持串行写入。
+GM 通过 CLI 维护共享状态和已验收上下文；worker 只写分配的交付及源码路径，阶段完成保存检查点，提交 RESULT 后回报。不要同时运行多个负责共享状态的 GM。
 
-用户要求 plan first 时仅交付计划。通用模板不扩大项目或当前任务的授权；项目原有规则继续适用。
+用户要求 plan first 时仅交付计划。授权依据用户指令，角色名不授予对外操作许可。真实自动记忆设置与文件权限由宿主核对；项目文件不能替代运行环境隔离。

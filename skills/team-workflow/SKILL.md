@@ -1,37 +1,30 @@
 ---
 name: team-workflow
-description: 为新项目初始化或恢复文件驱动的角色团队，处理明确的跨角色规划、交接、进度汇总与验收。用于建立团队或协调多角色任务；单角色任务优先使用对应角色 Skill，普通问答和微小修改不套完整团队流程。
+description: 在当前项目用文件保存团队上下文，恢复 GM 工作并按任务启动 PM、Operation、CTO subagent。用于新项目初始化、跨角色交接与断点恢复；普通问答和微小修改不强制委派。
 metadata:
-  version: 0.1.0
+  version: 0.2.0
 ---
 
 # Team Workflow
 
-通用协作协议。默认提供 GM、Operation、PM、CTO 四个角色，项目可增减角色。Skill 提供方法，项目 Profile 定义该项目的职责，真实聊天和工具提供执行能力。
+每个项目一个当前 GM 入口，角色知识由项目文件保存。执行者可随时重建，不依赖四个固定聊天。当前任务运行时仍有上下文，角色 Skill 本身不是常驻进程。
 
-## 选择入口
+- 初始化或恢复：读 [bootstrap.md](references/bootstrap.md)。
+- 任务拆分、交接、验收与上下文维护：读 [workflow.md](references/workflow.md)。
+- CLI、文件格式、写入和恢复规则：读 [config-and-state.md](references/config-and-state.md)。
+- 启动、等待、停止 subagent 和记忆设置：读 [codex-adapter.md](references/codex-adapter.md)。
 
-- 初始化新团队：读 [bootstrap.md](references/bootstrap.md) 的“新项目”部分，使用 `assets/project-template/` 和 `assets/entrypoints/`。
-- 恢复身份或未结任务：读 [bootstrap.md](references/bootstrap.md) 的“进入角色”部分。
-- 规划、交接、汇总或验收：进入角色后按 [workflow.md](references/workflow.md) 选择流程。
-- 读取、创建或修改配置和状态：查 [config-and-state.md](references/config-and-state.md)。
-- 涉及真实聊天、派发或回报：先查 [codex-adapter.md](references/codex-adapter.md)。
+入口为 [GM](../team-gm/SKILL.md)、[Operation](../team-operation/SKILL.md)、[PM](../team-pm/SKILL.md)、[CTO](../team-cto/SKILL.md)。岗位可扩展，职责以项目 Profile 为准。PM 聚焦功能调研和 feature 定义，GM 决定项目优先级与资源。
 
-只加载当前角色及任务所需资料。角色默认入口如下，实际路径以项目配置为准：
+## 执行原则
 
-| 角色 ID | 入口 | 方法 |
-| --- | --- | --- |
-| `gm` | [team-gm](../team-gm/SKILL.md) | 项目目标、资源与跨角色协调、整体验收 |
-| `operation` | [team-operation](../team-operation/SKILL.md) | 研究、内容、渠道和页面表达 |
-| `pm` | [team-pm](../team-pm/SKILL.md) | 功能调研、feature 定义与功能验收标准 |
-| `cto` | [team-cto](../team-cto/SKILL.md) | 技术设计、实现、验证与发布证据 |
+1. 核对当前项目根目录及 project_id。只加载该项目及本任务所需资料；通用 Skill 可共用，不导入其他项目的聊天或业务记录。
+2. GM 用 `scripts/team.py --project <绝对路径> resume` 恢复。新 subagent 由 GM 提供该次 INPUT 路径；工作前执行 `check-run` 并读取同目录 INPUT.json。
+3. 委派使用当前环境原生 subagent 工具，明确不继承父聊天历史。只为有独立交付的任务委派，不为每项工作启动全员。用户或项目适用指令授权这种团队工作时，在该范围内推进，无需逐次重复申请。
+4. GM 负责共享上下文和任务状态；worker 只写本次交付目录及明确分配的源码路径，并提交结果与候选知识。先落盘再回报。
+5. 用户要求 plan first 时仅交付计划。已有授权不重复询问；模板、角色名和文件记录不扩大用户授权。
+6. 缺原生工具、无法确保新执行上下文，或无法确认记忆配置时报告实际能力，不能把同一聊天切换角色或模拟回执称为独立执行。
 
-## 执行约定
+本地 CLI 提供项目内路径检查、文件锁、revision 检查和可恢复写入。它不会调用模型或执行对外操作，也不构成文件访问沙箱。真实任务调用原生 subagent；不需要额外 API 服务。
 
-1. 明确本次工作角色和目标；没有指定角色时按现有上下文判断，必要时澄清，不默认接管 GM 或创建聊天。
-2. 从项目 `coordination/TEAM_CONFIG.json` 读取 Profile 与状态入口。缺少配置时，可按用户任务独立给出建议或草稿；初始化、实际派单和团队状态写入需先建立对应项目资料。
-3. 当前用户要求与项目适用规则优先于默认模板。已有授权不重复询问，缺失的授权不由角色身份补足。
-4. 用户要求 plan first 时止于计划；没有跨角色依赖的低影响工作可直接完成并验证，不强制走四个岗位。
-5. 保存交付和证据再回报。未发送、未验证、模拟结果和真实完成分别表述；不能把 Profile 存在当作成员已就绪。
-
-这是一组指导型 Skill 与模板。当前没有自动调度器、初始化 CLI 或并发状态写入器；编辑共享状态时串行处理。不要声称已获得文件锁、已自动迁移或已验证真实会话通信。
+调用 CLI 的 check-run / submit 时允许其管理项目锁、提交回执和事务元数据；这不授权 worker 手工编辑共享任务状态或长期上下文。

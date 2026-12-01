@@ -21,3 +21,5 @@
 - [Agency：Codex 集成](https://github.com/msitarzewski/agency-agents/blob/8ae6164602c95ca78828b148b9052460ee426885/integrations/codex/README.md)
 
 采用的是适合本方案的原则。上游角色中固定的技术栈、增长数字、路径、工具假设和强制返工规则不自动成为本方案要求。
+
+运行适配参考：[Codex Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents) 和 [Memories](https://learn.chatgpt.com/docs/customization/memories)，于 2026-12-01 核对。v0.2 CLI 为本仓库原创，不复制上游实现。

@@ -1,6 +1,7 @@
-# Local identity, authorization and task records; merge into the project root .gitignore.
+# Local runtime and identity files
 /coordination/TEAM_CONFIG.user.json
-/coordination/TEAM_REGISTRY.json
 /coordination/TEAM_AUTHORIZATION.json
-/coordination/TASK_INDEX.json
+/coordination/PROJECT_STATE.json
 /coordination/tasks/
+/coordination/.write.lock
+/coordination/.transaction.json

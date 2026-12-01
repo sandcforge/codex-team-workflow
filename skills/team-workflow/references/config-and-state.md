@@ -1,52 +1,69 @@
-# 配置与状态契约 v1
+# v0.2 数据与 CLI 契约
 
-包版本为 `0.1.0`。本阶段提供契约与模板，尚无运行时 schema 校验器或安全写入 CLI。仓库的 `scripts/validate_bundle.py` 只检查分发包，不验证任意项目的运行状态。
+包版本 `0.2.0`，项目 schema 为 `2`。`scripts/team.py` 使用 Python 3.9+ 标准库与 POSIX flock；当前支持 macOS/Linux。不存在模型 API、后台守护进程或自动对外操作。
 
-## 路径和版本
+## 唯一来源
 
-项目配置位于 `coordination/TEAM_CONFIG.json`。配置中的 Profile、规则、记录位置及仓库路径相对项目根目录，拒绝绝对路径和 `..`；解析符号链接后也必须留在目标根目录内。引用文件先核对存在；任务路径必须位于配置的 `records.task_root` 中。
-
-`schema_version: 1` 表示本契约，`template_version` 记录生成模板版本，`workflow_version` 标记所需包版本。当前只写入完全匹配 `0.1.0` 的项目；遇到不兼容版本保持只读并报告差异，不能自行迁移。
-
-## 文件与字段
-
-| 文件 | 必需字段／规则 |
+| 位置 | 用途／写入者 |
 | --- | --- |
-| `TEAM_CONFIG.json` | `schema_version`、`template_version`、`workflow_version`、`project`、`preferences`、`roles`、`rules`、`records` |
-| `TEAM_REGISTRY.json` | `schema_version`、`sessions`；初始空列表 |
-| `TEAM_AUTHORIZATION.json` | `schema_version`、`grants`；初始空列表 |
-| `TASK_INDEX.json` | `schema_version`、`tasks`；每项包含 `task_id`、`owner_role`、`state_path`，不复制动态进度 |
-| `CURRENT_STATE.json` | 见 `assets/task-template.json`；任务的唯一进度来源 |
+| `coordination/TEAM_CONFIG.json` | 项目标识、角色路径、规则、运行模式；GM |
+| `team/PROJECT.md`、`team/DECISIONS.md` | 项目目标、已确认决定；GM |
+| `team/<role>/PROFILE.md`、`CONTEXT.md` | 项目职责、已验收的角色知识；GM 协调维护 |
+| `coordination/PROJECT_STATE.json` | 上下文 revision 与已合并提案标识；CLI |
+| `coordination/TEAM_AUTHORIZATION.json` | 用户授权来源及范围；初始为空，记录本身不扩大权限 |
+| `coordination/tasks/<id>/BRIEF.md` | 目标和验收说明；GM 初始化 |
+| `coordination/tasks/<id>/CURRENT_STATE.json` | 唯一任务状态、revision、依赖与运行句柄；GM 经 CLI 更新 |
+| `runs/<run>/INPUT.json`、`INPUT.md` | 本次输入快照及来源哈希；CLI 生成，不手改 |
+| `runs/<run>/CHECKPOINT.md`、交付文件 | worker 的检查点、结果与证据 |
+| `runs/<run>/RESULT.json` | 经 submit 记录的候选结果；不可覆盖 |
+| `coordination/tasks/<id>/submissions/<run>.json` | CLI 固定的提交摘要，位于 worker 交付范围之外 |
 
-`project` 包含 `name`、`goal`、`repository`、`task_prefix`、`output_language`。空名称／目标／输出语言表示初始化尚未完成；可依据用户本次明确指示补齐，不能自行发明业务目标。`preferences` 仅有 `conversation_language` 和 `report_detail`（`concise`／`normal`／`detailed`）。
+不再要求 TEAM_REGISTRY 或固定角色聊天。任务列表从唯一任务状态扫描得到，无需同步第二份进度索引。旧项目 schema 不自动升级。
 
-`roles` 是以角色 ID 为键的对象，不是固定四项枚举。ID 使用小写字母开头的小写字母、数字或连字符。每个角色有 `enabled`、`profile`、`skill`、`methods`。`skill` 可为 `null`，此时直接用通用流程和项目 Profile；方法 ID 必须指向包中已存在的 `references/methods/<id>.md`。项目自定义方法可写在该角色 Profile，不假装包中已有此方法。
+配置字段以分发模板为准，未知字段拒绝。个人 `TEAM_CONFIG.user.json` 只允许 `preferences.conversation_language` 和 `report_detail`；权限和身份不允许覆盖。角色集合可扩展，`skill: null` 使用公共流程和项目 Profile。
 
-`rules` 分为 `project`、`development`、`release` 三个路径列表；只读与任务相关部分。`records` 指定 `registry`、`authorization`、`task_index` 和 `task_root`，角色不另外发明状态目录。
+所有业务路径相对项目根目录，拒绝绝对路径、`..`、符号链接越界及受管路径的符号链接。CLI 的 `--project` 使用规范化绝对根目录。project_id、task_id、run_id 和输入版本绑定结果，不能把项目 A 的结果写入项目 B。
 
-可选 `coordination/TEAM_CONFIG.user.json` 只允许 `preferences` 及其上述两个键。配置按包默认模板 → 项目配置 → 白名单个人偏好合并；对象按字段合并，列表整体替换。未知字段、个人偏好中的权限／身份字段均报错并停止采用该覆盖，不静默忽略。权限和状态不参与配置合并。
+## 命令
 
-注册项包含 `role_id`、`runtime`、`chat_id`、`project_reference`、`verified_at`。同一角色可有多个聊天，但派单必须指定并核实目标，不能自动选第一项。仅存必要标识，不保存登录凭据。
+下列 `team.py` 均指本 Skill 的 `scripts/team.py`；每条命令都必须带 `--project <绝对路径>`。
 
-授权项包含 `grant_id`、`source`、`subject_role`、`action`、`scope`、`constraints`、`status`（`active`／`revoked`），可带 `expires_at`。来源必须是可核实的用户指令；文件记录不扩大该指令范围。当前对话中已有的明确授权有效，不能仅因尚未登记便要求用户重复批准。授权缺失、撤销或来源无法核实时不执行依赖它的动作。
+```text
+init --name NAME --goal GOAL --language zh-CN [--apply]
+inspect
+resume
+context-pack --role pm
+task-create --task F001 --role pm --objective TEXT --acceptance TEXT
+            [--input relative/file.md] [--write-path src] [--depends-on OTHER]
+start --task F001 --expected-revision 1
+dispatch-begin --task F001 --run RUN --expected-revision 2
+attach --task F001 --run RUN --expected-revision 3 --agent-id ACTUAL_ID
+check-run --task F001 --run RUN
+submit --task F001 --run RUN --result coordination/tasks/F001/runs/RUN/result-draft.json
+accept --task F001 --run RUN --expected-revision 4 --note REVIEW
+reconcile --task F001 --run RUN --expected-revision N --note STOPPED_EVIDENCE
+reject-result --task F001 --run RUN --expected-revision N --note REASON --stopped-evidence EVIDENCE
+memory-apply --task F001 --run RUN --proposal 0 --expected-context-revision 1 --note REVIEW
+```
 
-## 任务记录
+示例 revision 只是首次标准顺序；始终使用实际返回值。多个验收、输入、写入路径和提案用重复参数。`task-create` 只接受已存在的依赖任务；启动前依赖必须 completed。任务源码范围不可包含 team、coordination、AGENTS、.codex 或 .git。临时交付目录自动分配，无需手动加入 write-path。
 
-从 `assets/task-template.json` 创建任务时填写非空 ID、角色、目标、范围和至少一条可观察验收条件；模板中的空值仅用于生成。任务 ID 与索引一致且在项目内唯一。负责人必须是已启用角色，依赖引用已存在任务且不得成环。
+## 提交格式
 
-- `revision` 从 1 开始，每次有效变更加 1；`updated_at` 使用 UTC ISO 8601。
-- `workflow` 包含 `track`（`quick`／`standard`／`plan-first`）和 `kind`（如 `product`、`content`、`engineering`、`review`），类别为开放标签。
-- `acceptance` 每项包含 `id`、`criterion`、`result`（`not_checked`／`pass`／`fail`／`not_applicable`）、`evidence_refs`；不适用说明原因。
-- `deliverables` 记录项目相对路径及用途；`evidence` 记录证据 ID、实际检查、结果、来源、时间，以及 `mode`（`self_check`／`peer_review`／`independent_review`／`simulation`）。独立性依据执行者事实判断。
-- `reports` 每项包含 `message_id`、`task_revision`、`target_role`、`target_chat_id`、`payload_path`、`status`（`pending`／`sent`／`unknown`／`cancelled`）、`receipt`；正文先落盘，再尝试发送。
-- `history` 保存本次版本、时间、变更摘要和相关证据；不把聊天全文复制为状态。
+从 `assets/result-template.json` 生成草稿，身份与版本必须逐项取自 INPUT.json。`outcome` 为 completed 或 blocked；summary 写实际结果。evidence 至少包含一个实际文件，每项为 `{"path":"项目相对路径","description":"用途"}`；submit 固定其 SHA-256。
 
-状态通常为 `planned → in_progress → ready_for_review → completed`，另有 `blocked`、`cancelled`；简单任务可直接从执行到完成。`blocked` 记录外部依赖及恢复条件；`cancelled` 记录原因。因新范围重开已完成任务需在历史中写清变化。
+memory_proposals 可为空；每项含 target、content、sources。target 仅可为本角色 CONTEXT 或 DECISIONS，sources 引用本结果 evidence 的路径。GM 先检查验收，再 accept；另行审查提案后 memory-apply。同一结果需要采用的提案应一次传多个 --proposal 批量审核应用；首次应用提升上下文 revision，余下旧提案需新任务重新核对后提出，不提供 force 重放。角色上下文完整替换，决定追加。提案不能自行写入权限或扩大范围。
 
-GM 可初始化并交接任务；随后只有该任务负责人写状态，GM 只更新自己的主任务和索引。PM、GM 或其他检查者将结论写入自己的任务，由执行者处理修复。所有者、ID、依赖或验收范围的变化是明确交接／范围变更，不能在普通进度更新中偷偷修改。
+## 写入与恢复保证
 
-## 当前写入限制与后续实现
+GM 命令用非阻塞项目文件锁串行写入，检查 expected revision。冲突返回错误，重读后再判断。worker 的 submit 仅写本次结果，不更新共享任务状态。CLI 不能验证调用者是不是 GM，角色写入职责是工作流约定，不是权限沙箱。
 
-本阶段手工／Agent 写入只支持单个写入者：编辑前重读 revision，发现变化立即重读并协调，不覆盖对方结果；无法确认串行条件时交付变更建议。这样不提供并发原子性保证。文件锁、预期版本比较及原子替换由后续 `team.py` 阶段实现，当前不要调用不存在的命令。
+文件先写临时文件并 fsync，再原子替换。多文件变更先持久化事务记录；中断后下一次受管操作完成已保存事务。若目标有事务外的新改动，停止恢复并保留记录，不覆盖它。这个保证针对遵守协议的本地进程，不抵御恶意并发修改或操作系统故障的全部情况。
 
-任务完成不自动证明已发布；依据实际任务分别记录实现、测试、提交、推送、部署与回读，或内容草稿、审核、发布、可见性与效果。
+每次输入保存文件哈希和上下文 revision。来源变化、旧版本、结果串项目或证据被改动都会拒绝验收；有权修改的源码输入允许在任务过程中变化。记忆合并需要当前 revision 与输入基线一致，避免旧提案覆盖新决定。
+
+resume 只恢复文件事务并给出下一步，不执行业务任务。没有 RESULT 的未知派发先核对 worker；已有 RESULT 必须先审查。CHECKPOINT 需要 worker 在阶段完成时及时保存，未写入的思考无法从文件恢复。
+
+已有结果若质量不合格、输入过期或证据发生变化，GM 核对 worker 已停止后可用 `reject-result` 记录理由并关闭旧执行。旧结果保留，新执行加载旧交付与核对记录；对外动作仍需先核对，不因拒绝文档而重复执行。
+
+worker 的直接文件编辑范围与 CLI 内部元数据操作不同：check-run / submit 可管理锁、事务和提交回执，但不得以此为由手工修改共享状态。

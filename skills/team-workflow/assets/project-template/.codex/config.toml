@@ -1,0 +1,8 @@
+# Project-file memory is authoritative for this workflow.
+# Verify these settings are loaded/trusted by the target host.
+[features]
+memories = false
+
+[memories]
+use_memories = false
+generate_memories = false

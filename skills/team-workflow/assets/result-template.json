@@ -1,0 +1,13 @@
+{
+  "project_id": null,
+  "task_id": null,
+  "run_id": null,
+  "task_revision": null,
+  "context_revision": null,
+  "outcome": "completed",
+  "summary": "",
+  "completed": [],
+  "remaining": [],
+  "evidence": [],
+  "memory_proposals": []
+}

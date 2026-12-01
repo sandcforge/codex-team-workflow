@@ -1,8 +1,9 @@
 {
-  "schema_version": 1,
-  "template_version": "0.1.0",
-  "workflow_version": "0.1.0",
+  "schema_version": 2,
+  "template_version": "0.2.0",
+  "workflow_version": "0.2.0",
   "project": {
+    "id": null,
     "name": null,
     "goal": null,
     "repository": ".",
@@ -21,7 +22,8 @@
       "methods": [
         "coordination",
         "evidence"
-      ]
+      ],
+      "context": "team/gm/CONTEXT.md"
     },
     "operation": {
       "enabled": true,
@@ -29,7 +31,8 @@
       "skill": "team-operation",
       "methods": [
         "content"
-      ]
+      ],
+      "context": "team/operation/CONTEXT.md"
     },
     "pm": {
       "enabled": true,
@@ -38,7 +41,8 @@
       "methods": [
         "product",
         "evidence"
-      ]
+      ],
+      "context": "team/pm/CONTEXT.md"
     },
     "cto": {
       "enabled": true,
@@ -46,7 +50,8 @@
       "skill": "team-cto",
       "methods": [
         "evidence"
-      ]
+      ],
+      "context": "team/cto/CONTEXT.md"
     }
   },
   "rules": {
@@ -56,10 +61,10 @@
     "development": [],
     "release": []
   },
-  "records": {
-    "registry": "coordination/TEAM_REGISTRY.json",
-    "authorization": "coordination/TEAM_AUTHORIZATION.json",
-    "task_index": "coordination/TASK_INDEX.json",
-    "task_root": "coordination/tasks"
+  "runtime": {
+    "mode": "subagents",
+    "inherit_history": false,
+    "memory": "disabled",
+    "state_writer": "gm"
   }
 }

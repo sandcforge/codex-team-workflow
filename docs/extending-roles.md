@@ -1,24 +1,19 @@
-# 扩展角色与项目定制
+# 扩展角色
 
-默认四角色是起点，角色 ID 由项目配置决定。增加角色通常无需新增 Skill；通用流程加项目 Profile 已能表达岗位职责。
-
-例如添加 QA：
-
-1. 新建项目 `team/qa/PROFILE.md`，写清输入、职责、交付及边界。QA 可检查证据并提交自己的复核结论，不修改被检查者的状态。
-2. 在 `TEAM_CONFIG.json` 的 `roles` 对象加入下列项。
-3. 需要实际派发时登记真实会话，并核对具体用户授权。配置条目不会创建聊天或授予权限。
+角色 ID 来自项目配置，不固定为四项。以 QA 为例，先创建 `team/qa/PROFILE.md` 和 `team/qa/CONTEXT.md`，再在 TEAM_CONFIG 的 roles 中加入：
 
 ```json
 "qa": {
   "enabled": true,
   "profile": "team/qa/PROFILE.md",
+  "context": "team/qa/CONTEXT.md",
   "skill": null,
   "methods": ["evidence"]
 }
 ```
 
-任务的 `owner_role` 使用 `qa`；索引和状态协议无需改变。`skill: null` 表示使用 `team-workflow` 与该项目 Profile。只有新增岗位确实需要独立复用方法时，才考虑创建新的 Skill。
+`skill: null` 使用公共工作流和项目 Profile；不需要固定 QA 聊天。GM 可按 `qa` 创建任务，并在当前授权下启动全新 subagent。项目上下文路径即使放在自定义目录，也受到任务写入范围保护。
 
-项目可停用不需要的角色，但现存任务不能失去负责人。先在明确交接中处理任务所有权，再停用该角色，不把任务状态静默移交给 GM。
+QA 报告验收证据和问题，GM 更新共享状态；QA 不直接改被检查者的结果或长期知识。仅当确实需要跨项目复用的新方法时才新增独立 Skill。
 
-职责定制写在项目 Profile，业务规则引用项目文件。个人偏好只调整沟通语言和报告详略，不能覆盖身份或授权。包升级不覆盖这些项目文件。
+停用岗位前先处理它的未结任务。包升级不覆盖项目职责、上下文、授权或历史交付。
