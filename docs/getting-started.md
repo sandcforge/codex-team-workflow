@@ -1,6 +1,6 @@
 # v0.2 接入与使用
 
-五个 Skill 应相邻安装且版本均为 `0.2.0`。初次安装可使用 Codex 的 skill-installer，从本仓库选择 `skills/team-workflow`、`skills/team-gm`、`skills/team-operation`、`skills/team-pm`、`skills/team-cto`。更新前比较旧版和个人定制，备份到 Skills 目录之外，验证新包后整体替换；不覆盖业务项目 Profile 或运行记录。
+五个 Skill 应相邻安装且版本均为 `0.2.1`。初次安装可使用 Codex 的 skill-installer，从本仓库选择 `skills/team-workflow`、`skills/team-gm`、`skills/team-operation`、`skills/team-pm`、`skills/team-cto`。更新前比较旧版和个人定制，备份到 Skills 目录之外，验证新包后整体替换；不覆盖业务项目 Profile 或运行记录。
 
 ## 新项目初始化指令
 
@@ -47,6 +47,20 @@ $team-gm 为当前项目调研“阅读状态筛选”功能，先让 PM 定义 
 GM 按规模选择直接执行或委派。PM 做功能研究与定义；Operation 按需要补内容和呈现；CTO 按已确定输入实现。纯研究任务不强制经过全部角色。
 
 GM 先创建任务并 start，记录 dispatch-begin 后调用宿主原生工具；有 `fork_turns` 时必须设为 none，不复制父聊天历史。派发成功后记录真实句柄并等待。工具不可用时报告未执行，不拿保存文件冒充派发。
+
+## 给任务补充信息
+
+直接对当前 GM 说：
+
+```text
+补充到 T001：目标用户主要用手机；第一版需要按日期筛选。
+参考资料在 research/mobile-users.md。
+新增验收：没有结果时提供清空筛选按钮。
+```
+
+也可以说“把下面这些补充到当前任务”。GM 能唯一确定任务时直接记录，有多个候选时确认任务 ID。补充原文按顺序落盘，换聊天后仍可读取。执行中的任务会保留检查点，用新输入接续；旧输入不能通过新要求的验收。已完成任务则建立关联跟进任务，保留原验收。只保存信息不代表开始新业务执行。详见 [任务补充规则](../skills/team-workflow/references/task-updates.md)。
+
+v0.2.1 兼容现有 v0.2.0 schema 2 项目，不用重新初始化。
 
 ## 换新聊天恢复
 

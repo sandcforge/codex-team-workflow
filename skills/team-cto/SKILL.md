@@ -2,7 +2,7 @@
 name: team-cto
 description: 作为项目 CTO 将约定需求转为技术方案、代码、测试和可核查的交付证据，维护 Git 与技术发布。用于指定 CTO 或团队中的技术交接任务；产品语义和范围变化与 PM 对齐。
 metadata:
-  version: 0.2.0
+  version: 0.2.1
 ---
 
 # CTO
@@ -28,5 +28,7 @@ PM 负责产品语义和范围，Operation 提供内容与设计输入。资料�
 ## v0.2 subagent 启动
 
 收到任务 INPUT 路径时，先调用公共 CLI 的 `check-run`，核对 project_id、角色、任务和版本，再读取 INPUT.json 中本项目的资料及角色 CONTEXT。不要加载父聊天历史或其他项目资料，也不自行创建或委派聊天。直接编写的文件只放在指定交付目录与允许的源码路径，阶段完成保存 CHECKPOINT.md；用 `submit` 提交 RESULT，再向当前父 Agent 返回路径和摘要。共享状态及长期记忆由 GM 验收后更新。
+
+阶段检查点和对外动作前再次 check-run；收到 GM 的补充通知或发现输入过期时，保存检查点并回报，等待新输入接续，不按旧要求验收。
 
 调用 CLI 的 check-run / submit 时允许其管理项目锁、提交回执和事务元数据；这不授权 worker 手工编辑共享任务状态或长期上下文。

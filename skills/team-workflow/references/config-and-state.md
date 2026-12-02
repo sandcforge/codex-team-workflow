@@ -1,6 +1,6 @@
 # v0.2 数据与 CLI 契约
 
-包版本 `0.2.0`，项目 schema 为 `2`。`scripts/team.py` 使用 Python 3.9+ 标准库与 POSIX flock；当前支持 macOS/Linux。不存在模型 API、后台守护进程或自动对外操作。
+包版本 `0.2.1`，项目 schema 为 `2`。`scripts/team.py` 使用 Python 3.9+ 标准库与 POSIX flock；当前支持 macOS/Linux。不存在模型 API、后台守护进程或自动对外操作。
 
 ## 唯一来源
 
@@ -13,6 +13,7 @@
 | `coordination/TEAM_AUTHORIZATION.json` | 用户授权来源及范围；初始为空，记录本身不扩大权限 |
 | `coordination/tasks/<id>/BRIEF.md` | 目标和验收说明；GM 初始化 |
 | `coordination/tasks/<id>/CURRENT_STATE.json` | 唯一任务状态、revision、依赖与运行句柄；GM 经 CLI 更新 |
+| `coordination/tasks/<id>/updates/U0001.json` 等 | 用户补充原文、时间、资料与新增验收；GM 经 CLI 追加并固定哈希 |
 | `runs/<run>/INPUT.json`、`INPUT.md` | 本次输入快照及来源哈希；CLI 生成，不手改 |
 | `runs/<run>/CHECKPOINT.md`、交付文件 | worker 的检查点、结果与证据 |
 | `runs/<run>/RESULT.json` | 经 submit 记录的候选结果；不可覆盖 |
@@ -35,6 +36,8 @@ resume
 context-pack --role pm
 task-create --task F001 --role pm --objective TEXT --acceptance TEXT
             [--input relative/file.md] [--write-path src] [--depends-on OTHER]
+task-update --task F001 --expected-revision N --message TEXT
+            [--input relative/file.md] [--acceptance TEXT]
 start --task F001 --expected-revision 1
 dispatch-begin --task F001 --run RUN --expected-revision 2
 attach --task F001 --run RUN --expected-revision 3 --agent-id ACTUAL_ID
@@ -47,6 +50,8 @@ memory-apply --task F001 --run RUN --proposal 0 --expected-context-revision 1 --
 ```
 
 示例 revision 只是首次标准顺序；始终使用实际返回值。多个验收、输入、写入路径和提案用重复参数。`task-create` 只接受已存在的依赖任务；启动前依赖必须 completed。任务源码范围不可包含 team、coordination、AGENTS、.codex 或 .git。临时交付目录自动分配，无需手动加入 write-path。
+
+任务补充不改写原 INPUT 或原始目标。start 装载全部 updates 及其文本输入，将新增条件加入本次 acceptance；resume 展示补充原文。已有执行的补充集合过期时不能 dispatch-begin、check-run 或 accept；attach 仍可记录迟到的真实派发回执，submit 仍可保留旧产物。按 [任务补充](task-updates.md) 协调停止、保留证据和后续执行。v0.2.0 schema 2 项目可继续使用，不迁移配置或历史。
 
 ## 提交格式
 

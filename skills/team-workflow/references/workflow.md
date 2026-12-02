@@ -13,9 +13,11 @@ GM 定项目目标、优先级与资源；PM 调研功能并定义 feature；Ope
 1. `task-create` 保存目标、验收、角色、输入文件和允许修改的路径。关键约束必须写入文件，不能只留在聊天里。
 2. `start` 固定本次上下文和版本，生成 INPUT.md / INPUT.json。中断重开的任务会携带旧 checkpoint、结果及核对记录。
 3. 在真实 spawn 前执行 `dispatch-begin`，将结果标为 unknown。使用全新上下文委派；获得真实 agent ID 后 `attach`。按 [适配约定](codex-adapter.md) 管理运行。
-4. worker 执行 `check-run`，只在分配的路径工作；较长任务及时保存 CHECKPOINT.md，列已完成事项、证据、未完成事项和对外操作状态。
+4. worker 在开始、阶段检查点及对外动作前执行 `check-run`，只在分配的路径工作；较长任务及时保存 CHECKPOINT.md，列已完成事项、证据、未完成事项和对外操作状态。
 5. worker 用 `submit` 保存结果。GM 读取交付、逐项核对验收，再 `accept`；不能只依据 worker 的 summary 判定完成。
 6. 候选知识单独审查，通过后用 `memory-apply` 更新角色 CONTEXT 或追加 DECISIONS。结果提交不会自动改长期知识。
+
+用户中途补充资料或要求时，按 [任务补充](task-updates.md) 先记录原文，再通知执行者并协调新输入；不得只转发消息或静默改写冻结的 INPUT。
 
 ## 记忆维护
 

@@ -1,6 +1,6 @@
 # Codex Team Workflow
 
-**v0.2.0：每项目一个 GM 入口，按任务启动角色 subagent，长期上下文保存在项目文件中。**
+**v0.2.1：每项目一个 GM 入口，按任务启动角色 subagent，长期上下文保存在项目文件中。**
 
 Project-scoped context, task-scoped subagents, and recoverable file-based collaboration for Codex.
 
@@ -20,6 +20,8 @@ Project-scoped context, task-scoped subagents, and recoverable file-based collab
 ```
 
 可以在新聊天中恢复 GM：项目目标、决定、角色知识、任务与检查点不依赖旧聊天历史。对启动结果未知的运行先核对，已保存交付先验收，不自动重跑外部操作。
+
+可以直接说“补充到 T001：……”或“补充到当前任务”。GM 保存原文、资料和新增验收条件；执行中的旧输入需先协调后接续，避免遗漏补充。v0.2.1 兼容已有 v0.2.0 schema 2 项目。
 
 - [接入与使用](docs/getting-started.md)
 - [运行命令与数据契约](skills/team-workflow/references/config-and-state.md)

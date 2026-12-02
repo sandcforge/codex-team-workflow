@@ -1,8 +1,8 @@
 ---
 name: team-workflow
-description: 在当前项目用文件保存团队上下文，恢复 GM 工作并按任务启动 PM、Operation、CTO subagent。用于新项目初始化、跨角色交接与断点恢复；普通问答和微小修改不强制委派。
+description: 在当前项目用文件保存团队上下文，恢复 GM 工作并按任务启动 PM、Operation、CTO subagent。用于新项目初始化、任务补充信息、跨角色交接与断点恢复；普通问答和微小修改不强制委派。
 metadata:
-  version: 0.2.0
+  version: 0.2.1
 ---
 
 # Team Workflow
@@ -11,6 +11,7 @@ metadata:
 
 - 初始化或恢复：读 [bootstrap.md](references/bootstrap.md)。
 - 任务拆分、交接、验收与上下文维护：读 [workflow.md](references/workflow.md)。
+- 用户给已有任务补资料、约束或验收条件：读 [task-updates.md](references/task-updates.md)，先落盘再协调执行。
 - CLI、文件格式、写入和恢复规则：读 [config-and-state.md](references/config-and-state.md)。
 - 启动、等待、停止 subagent 和记忆设置：读 [codex-adapter.md](references/codex-adapter.md)。
 

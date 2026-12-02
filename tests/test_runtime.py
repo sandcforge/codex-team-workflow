@@ -339,6 +339,207 @@ class RuntimeTests(unittest.TestCase):
         with self.assertRaisesRegex(team.TeamError, "configured shared"):
             self.a.start("T1", 1)
 
+    def test_user_updates_survive_cold_start_and_keep_project_scope(self):
+        for project in (self.a, self.b):
+            project.create("T1", "pm", "Define filters", ["Keep records unchanged"])
+        self.a.path("reference.md").write_text("ALPHA_REFERENCE: keyboard interaction")
+        original = "补充：默认显示全部。\n保留原话 https://example.com/reference"
+        first = self.a.update_task("T1", 1, original, ["reference.md"], ["Keyboard can reset filters"])
+        second = self.a.update_task("T1", 2, "再补充：需要空状态")
+        self.assertEqual(first["update"]["update_id"], "U0001")
+        self.assertEqual(second["update"]["update_id"], "U0002")
+        fresh = team.Project(self.a.root)
+        summary = fresh.resume()["tasks"][0]
+        self.assertEqual(summary["updates"][0]["message"], original)
+        self.assertEqual(summary["updates"][1]["message"], "再补充：需要空状态")
+        started = fresh.start("T1", 3)
+        pack = json.loads(fresh.path(started["run"]["directory"] + "/INPUT.json").read_text())
+        self.assertIn("Keyboard can reset filters", pack["acceptance"])
+        text = fresh.path(started["run"]["directory"] + "/INPUT.md").read_text()
+        self.assertIn("ALPHA_REFERENCE", text)
+        self.assertIn("再补充", text)
+        self.assertNotIn("BETA_ONLY", text)
+        b = self.b.start("T1", 1)
+        other = self.b.path(b["run"]["directory"] + "/INPUT.md").read_text()
+        self.assertNotIn("ALPHA_REFERENCE", other)
+        self.assertNotIn("example.com/reference", other)
+
+    def test_update_stops_old_dispatch_and_retains_snapshot(self):
+        started = self.start()
+        run = started["run"]["run_id"]
+        snapshot = self.a.path(started["run"]["directory"] + "/INPUT.json").read_bytes()
+        self.a.update_task("T1", 2, "Add keyboard behavior")
+        with self.assertRaisesRegex(team.TeamError, "new information"):
+            self.a.dispatch("T1", run, "begin", 3)
+        with self.assertRaisesRegex(team.TeamError, "new information"):
+            self.a.check_run("T1", run)
+        self.assertEqual(self.a.path(started["run"]["directory"] + "/INPUT.json").read_bytes(), snapshot)
+        self.assertEqual(self.a.resume()["tasks"][0]["next_action"], "reconcile_task_update")
+        self.a.reconcile("T1", run, 3, "Prepared run was never dispatched")
+        restarted = self.a.start("T1", 4)
+        self.a.check_run("T1", restarted["run"]["run_id"])
+
+    def test_update_during_unknown_dispatch_allows_recording_real_handle(self):
+        started = self.start()
+        run = started["run"]["run_id"]
+        self.a.dispatch("T1", run, "begin", 2)
+        self.a.update_task("T1", 3, "Add keyboard behavior")
+        self.a.dispatch("T1", run, "attach", 4, "actual-worker-handle")
+        with self.assertRaisesRegex(team.TeamError, "new information"):
+            self.a.check_run("T1", run)
+        with self.assertRaises(team.TeamError):
+            self.a.start("T1", 5)
+        summary = self.a.resume()["tasks"][0]
+        self.assertEqual(summary["active_run"]["agent_id"], "actual-worker-handle")
+        self.assertEqual(summary["next_action"], "reconcile_task_update")
+
+    def test_late_result_is_retained_but_cannot_accept_after_update(self):
+        started = self.start()
+        run = started["run"]["run_id"]
+        self.a.path(started["run"]["directory"] + "/CHECKPOINT.md").write_text("REUSE_RESEARCH; no external actions")
+        self.a.update_task("T1", 2, "Support keyboard filtering", acceptance=["Escape resets filter"])
+        self.a.submit("T1", run, self.draft(self.a, started))
+        with self.assertRaisesRegex(team.TeamError, "new information"):
+            self.a.accept("T1", run, 3, "Review old result")
+        self.a.reject_result("T1", run, 3, "Needs new keyboard acceptance", "Fixture worker completed; no live worker")
+        restarted = team.Project(self.a.root).start("T1", 4)
+        text = self.a.path(restarted["run"]["directory"] + "/INPUT.md").read_text()
+        self.assertIn("REUSE_RESEARCH", text)
+        self.assertIn("Escape resets filter", text)
+        self.assertTrue(self.a.path(started["run"]["directory"] + "/RESULT.json").is_file())
+        self.a.submit("T1", restarted["run"]["run_id"], self.draft(self.a, restarted))
+        self.a.accept("T1", restarted["run"]["run_id"], 5, "Fixture review of updated criteria")
+        self.assertEqual(self.a.task("T1")["status"], "completed")
+
+    def test_update_after_saved_result_is_rejected_without_losing_result(self):
+        started = self.start()
+        run = started["run"]["run_id"]
+        self.a.submit("T1", run, self.draft(self.a, started))
+        self.a.update_task("T1", 2, "Add another empty state")
+        with self.assertRaisesRegex(team.TeamError, "new information"):
+            self.a.accept("T1", run, 3, "Old review")
+        self.assertIn("result_path", self.a.resume()["tasks"][0])
+        self.a.reject_result("T1", run, 3, "Update received", "Fixture worker complete")
+        self.a.start("T1", 4)
+
+    def test_update_revision_conflict_and_closed_task_followup(self):
+        started = self.start()
+        with self.assertRaisesRegex(team.TeamError, "revision conflict"):
+            self.a.update_task("T1", 1, "Stale writer")
+        self.assertFalse(self.a.path("coordination/tasks/T1/updates").exists())
+        run = started["run"]["run_id"]
+        self.a.submit("T1", run, self.draft(self.a, started))
+        self.a.accept("T1", run, 2, "Accepted original scope")
+        with self.assertRaisesRegex(team.TeamError, "follow-up"):
+            self.a.update_task("T1", 3, "New request")
+        self.a.create("T2", "pm", "Follow up T1", ["Original evidence retained"], dependencies=["T1"])
+        self.a.update_task("T2", 1, "New request for T1")
+        self.a.start("T2", 2)
+        self.assertEqual(self.a.task("T1")["status"], "completed")
+
+    def test_update_transaction_recovers_without_duplicate_entry(self):
+        self.a.create("T1", "pm", "Define", ["Acceptance"])
+        real_atomic = team.atomic
+        def crash(path, text):
+            real_atomic(path, text)
+            if path.name == "U0001.json":
+                raise RuntimeError("Crash after update file but before task state")
+        with patch.object(team, "atomic", side_effect=crash), self.assertRaises(RuntimeError):
+            self.a.update_task("T1", 1, "Recover this addition")
+        fresh = team.Project(self.a.root)
+        summary = fresh.resume()["tasks"][0]
+        self.assertEqual(summary["revision"], 2)
+        self.assertEqual(len(summary["updates"]), 1)
+        self.assertEqual(summary["updates"][0]["message"], "Recover this addition")
+        with self.assertRaisesRegex(team.TeamError, "revision conflict"):
+            fresh.update_task("T1", 1, "Recover this addition")
+
+    def test_update_rejects_unsafe_or_unloadable_input_before_write(self):
+        self.a.create("T1", "pm", "Define", ["Acceptance"])
+        self.a.path("foreign.md").symlink_to(self.b.root / "team/PROJECT.md")
+        self.a.path("binary.dat").write_bytes(b'\xff\xfe')
+        for inputs in (["../project-b/team/PROJECT.md"], ["foreign.md"], ["missing.md"], ["binary.dat"]):
+            with self.assertRaises(ValueError):
+                self.a.update_task("T1", 1, "Information", inputs=inputs)
+        with self.assertRaisesRegex(team.TeamError, "too large"):
+            self.a.update_task("T1", 1, "x" * team.MAX_FILE)
+        with self.assertRaisesRegex(team.TeamError, "[Cc]ontext"):
+            with patch.object(team, "MAX_CONTEXT", 1):
+                # The existing context alone also counts toward the limit.
+                self.a.update_task("T1", 1, "Information")
+        self.assertEqual(self.a.task("T1")["revision"], 1)
+        self.assertFalse(self.a.path("coordination/tasks/T1/updates").exists())
+
+    def test_update_history_tampering_is_detected(self):
+        self.a.create("T1", "pm", "Define", ["Acceptance"])
+        added = self.a.update_task("T1", 1, "Original words")
+        self.a.path(added["update"]["path"]).write_text('{"message":"Changed"}')
+        with self.assertRaisesRegex(team.TeamError, "changed or removed"):
+            self.a.resume()
+        with self.assertRaisesRegex(team.TeamError, "changed or removed"):
+            self.a.start("T1", 2)
+
+    def test_v020_project_and_existing_snapshot_work_with_v021(self):
+        config = self.a.config()
+        config.update(workflow_version="0.2.0", template_version="0.2.0")
+        self.a.path(team.CONFIG).write_text(team.encoded(config))
+        started = self.start()
+        run = started["run"]["run_id"]
+        # v0.2.0 snapshots did not contain the new optional updates member.
+        path = self.a.path(started["run"]["directory"] + "/INPUT.json")
+        pack = json.loads(path.read_text())
+        del pack["updates"]
+        path.write_text(team.encoded(pack))
+        state = self.a.task("T1")
+        state["runs"][0]["input_sha256"] = team.hash_file(path)
+        self.a.path(self.a.task_rel("T1")).write_text(team.encoded(state))
+        self.a.check_run("T1", run)
+        self.a.update_task("T1", 2, "New information on an existing v0.2.0 task")
+        with self.assertRaisesRegex(team.TeamError, "new information"):
+            self.a.check_run("T1", run)
+        self.assertEqual(self.a.config()["workflow_version"], "0.2.0")
+
+    def test_task_update_cli(self):
+        self.a.create("T1", "pm", "Define", ["Acceptance"])
+        command = [sys.executable, str(SCRIPT), "--project", str(self.a.root), "task-update", "--task", "T1",
+                   "--expected-revision", "1", "--message", "补充：保留中文原文", "--acceptance", "默认全部"]
+        result = json.loads(subprocess.check_output(command, text=True))
+        self.assertEqual(result["revision"], 2)
+        self.assertEqual(result["next_action"], "start_with_updates")
+        self.assertEqual(self.a.resume()["tasks"][0]["updates"][0]["acceptance"], ["默认全部"])
+
+    def test_added_reference_can_be_evidence_and_is_frozen_at_start(self):
+        self.a.create("T1", "pm", "Define", ["Acceptance"])
+        self.a.path("reference.md").write_text("Reference included by user")
+        self.a.update_task("T1", 1, "Use this reference", inputs=["reference.md"])
+        started = self.a.start("T1", 2)
+        draft = self.draft(self.a, started)
+        result = json.loads(self.a.path(draft).read_text())
+        result["evidence"].append({"path": "reference.md", "description": "User reference"})
+        self.a.path(draft).write_text(team.encoded(result))
+        run = started["run"]["run_id"]
+        self.a.submit("T1", run, draft)
+        self.a.path("reference.md").write_text("Changed after input was fixed")
+        with self.assertRaisesRegex(team.TeamError, "Input changed"):
+            self.a.accept("T1", run, 3, "Review")
+        self.a.path("reference.md").write_text("Reference included by user")
+        self.a.accept("T1", run, 3, "Reviewed both deliverable and reference")
+
+    def test_blocked_task_update_prevents_old_memory_apply(self):
+        started = self.start()
+        draft = self.draft(self.a, started, True)
+        result = json.loads(self.a.path(draft).read_text())
+        result["outcome"] = "blocked"
+        self.a.path(draft).write_text(team.encoded(result))
+        run = started["run"]["run_id"]
+        self.a.submit("T1", run, draft)
+        self.a.accept("T1", run, 2, "Evidence confirms missing information")
+        self.a.update_task("T1", 3, "Here is the missing information")
+        with self.assertRaisesRegex(team.TeamError, "new information"):
+            self.a.apply_memory("T1", run, [0], 1, "Old proposal review")
+        resumed = self.a.start("T1", 4)
+        self.assertIn("Here is the missing information", self.a.path(resumed["run"]["directory"] + "/INPUT.md").read_text())
+
 
 if __name__ == "__main__":
     unittest.main()
