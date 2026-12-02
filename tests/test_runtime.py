@@ -463,19 +463,25 @@ class RuntimeTests(unittest.TestCase):
                 self.a.update_task("T1", 1, "Information", inputs=inputs)
         with self.assertRaisesRegex(team.TeamError, "too large"):
             self.a.update_task("T1", 1, "x" * team.MAX_FILE)
-        with self.assertRaisesRegex(team.TeamError, "[Cc]ontext"):
-            with patch.object(team, "MAX_CONTEXT", 1):
-                # The existing context alone also counts toward the limit.
-                self.a.update_task("T1", 1, "Information")
         self.assertEqual(self.a.task("T1")["revision"], 1)
         self.assertFalse(self.a.path("coordination/tasks/T1/updates").exists())
+        with patch.object(team, "MAX_CONTEXT", 1):
+            # Record corrections even when the old execution input is no longer loadable.
+            added = self.a.update_task("T1", 1, "Information")
+            self.assertEqual(added["next_action"], "repair_task_inputs")
+            self.assertIn("Context", added["input_warning"])
+            with self.assertRaisesRegex(team.TeamError, "[Cc]ontext"):
+                self.a.start("T1", added["revision"])
 
     def test_update_history_tampering_is_detected(self):
         self.a.create("T1", "pm", "Define", ["Acceptance"])
         added = self.a.update_task("T1", 1, "Original words")
         self.a.path(added["update"]["path"]).write_text('{"message":"Changed"}')
+        recovered = self.a.resume()
+        self.assertEqual(recovered["tasks"], [])
+        self.assertIn("changed or removed", recovered["task_errors"][0]["error"])
         with self.assertRaisesRegex(team.TeamError, "changed or removed"):
-            self.a.resume()
+            self.a.resume(selected_task="T1")
         with self.assertRaisesRegex(team.TeamError, "changed or removed"):
             self.a.start("T1", 2)
 

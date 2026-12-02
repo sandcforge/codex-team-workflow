@@ -1,6 +1,6 @@
 # v0.3 接入与使用
 
-五个 Skill 应相邻安装且版本均为 `0.3.0`。初次安装可使用 Codex 的 skill-installer，从本仓库选择 `skills/team-workflow`、`skills/team-gm`、`skills/team-operation`、`skills/team-pm`、`skills/team-cto`。更新前比较旧版和个人定制，备份到 Skills 目录之外，验证新包后整体替换；不覆盖业务项目 Profile 或运行记录。
+五个 Skill 应相邻安装且版本均为 `0.3.1`。初次安装可使用 Codex 的 skill-installer，从本仓库选择 `skills/team-workflow`、`skills/team-gm`、`skills/team-operation`、`skills/team-pm`、`skills/team-cto`。更新前比较旧版和个人定制，备份到 Skills 目录之外，验证新包后整体替换；不覆盖业务项目 Profile 或运行记录。
 
 ## 新项目初始化指令
 
@@ -23,7 +23,7 @@ CLI 管理的提交回执、锁和事务文件属于正常提交步骤。
 本轮只初始化并汇报配置结果，不开始业务任务。
 ```
 
-如果 `.codex/config.toml` 已存在，初始化会停在冲突预检，不覆盖它；核对现有设置后合并所需记忆配置，再完成初始化。当前 CLI 不自动迁移 schema 1 的项目；新项目直接使用 schema 2。
+如果 `.codex/config.toml` 与模板完全相同，初始化直接保留；已有定制内容时先核对并合并所需记忆设置，再在 init 命令加 `--keep-host-config`，CLI 原样保留该文件并在回执列出。此参数不证明宿主已加载设置，仍须核实。当前 CLI 不自动迁移 schema 1 的项目；新项目直接使用 schema 2。
 
 ## 本地命令
 
@@ -36,6 +36,19 @@ python3 <skill-dir>/scripts/team.py --project <project-root> resume
 ```
 
 初始化生成 PROJECT、DECISIONS、四个 Profile / MEMORY、配置、授权空模板与状态；合并项目 AGENTS 和忽略规则。它不创建真实聊天或派发模型任务。
+
+## 新 checkout 与备份
+
+默认 Git 忽略本地 PROJECT_STATE、授权、任务和事务；Git clone 仅有共享资料，不能恢复上一次执行。需要完整恢复时，备份整个原项目目录，包含被忽略的 coordination 文件、任务引用的交付/源码及 memory-history；恢复到原规范路径后运行 resume，先核对真实 worker 和外部动作。部分文件丢失时保留现场，不手工将 revision 清零。
+
+如果新 checkout 不需要接续旧执行，且本地没有任何任务产物、非空授权或未完成事务，可以建立独立本地运行状态：
+
+```sh
+python3 <skill-dir>/scripts/team.py --project <project-root> bootstrap-local --new-runtime
+python3 <skill-dir>/scripts/team.py --project <project-root> bootstrap-local --new-runtime --apply
+```
+
+第一条只读预览。此入口保留共享资料及 project_id，创建新的 runtime_id、该运行标识下从 1 开始的审查版本和空授权。它不恢复旧任务或先前版本历史，也不把可见的旧记忆历史登记成新运行的审查记录。有孤立任务或已有授权时必须恢复完整备份，不能用此命令覆盖。
 
 ## 日常工作
 
@@ -60,7 +73,7 @@ GM 先创建任务并 start，记录 dispatch-begin 后调用宿主原生工具�
 
 也可以说“把下面这些补充到当前任务”。GM 能唯一确定任务时直接记录，有多个候选时确认任务 ID。补充原文按顺序落盘，换聊天后仍可读取。执行中的任务会保留检查点，用新输入接续；旧输入不能通过新要求的验收。已完成任务则建立关联跟进任务，保留原验收。只保存信息不代表开始新业务执行。详见 [任务补充规则](../skills/team-workflow/references/task-updates.md)。
 
-v0.3.0 兼容现有 v0.2.x schema 2 项目及配置指定的旧 CONTEXT.md，不用重新初始化。
+v0.3.1 兼容现有 v0.2.x／v0.3.0 schema 2 项目及配置指定的旧 CONTEXT.md，不用重新初始化。
 
 ## 换新聊天恢复
 
@@ -99,6 +112,8 @@ python3 <skill-dir>/scripts/team.py --project <project-root> task-unarchive --ta
 `N` 使用实际状态 revision。归档保留原路径与业务状态，反归档也不重新开工。详见 [记忆生命周期](../skills/team-workflow/references/memory-lifecycle.md)。
 
 ## 能力边界
+
+用户取消或替换范围时，GM 可执行 `task-cancel --task T001 --expected-revision N --note '取消原因'`；有 active_run 时先核对真实 worker 已停止/未启动，并提供 `--stopped-evidence`。替代任务应先创建，再通过 `--superseded-by T002` 建立关系。原结果保留，已取消任务不能被当作完成的依赖；相关下游任务需要重新规划。取消后可按上述流程归档。
 
 - `.codex/config.toml` 中的记忆关闭设置需要宿主信任并加载。原生委派可能继承父设置，不能只凭目标目录判断实际设置。
 - 项目内路径、身份、版本与证据检查是文件协议保护，不是 OS 沙箱。严格访问隔离需另设受限环境。

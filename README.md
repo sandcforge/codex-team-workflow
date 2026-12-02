@@ -1,6 +1,6 @@
 # Codex Team Workflow
 
-**v0.3.0：角色属性、项目共识、长期记忆与任务工作集分层；支持直接与角色对话、可追溯记忆整理和任务归档。**
+**v0.3.1：修复独立任务的记忆版本冲突、路径别名与异常恢复；新增 checkout 接入和任务取消。保留角色资料、项目共识、长期记忆与任务工作集分层。**
 
 Layered project context, reviewed role memory, task archives, and recoverable file-based collaboration for Codex.
 
@@ -21,7 +21,7 @@ Layered project context, reviewed role memory, task archives, and recoverable fi
 
 可以在新聊天中恢复 GM：项目目标、决定、角色知识、任务与检查点不依赖旧聊天历史。对启动结果未知的运行先核对，已保存交付先验收，不自动重跑外部操作。
 
-可以直接说“补充到 T001：……”或“补充到当前任务”。GM 保存原文、资料和新增验收条件；执行中的旧输入需先协调后接续，避免遗漏补充。v0.3.0 兼容已有 v0.2.x schema 2 项目和旧 CONTEXT.md，不要求迁移已有任务。
+可以直接说“补充到 T001：……”或“补充到当前任务”。GM 保存原文、资料和新增验收条件；执行中的旧输入需先协调后接续，避免遗漏补充。v0.3.1 兼容已有 v0.2.x／v0.3.0 schema 2 项目和旧 CONTEXT.md，不要求迁移已有任务。
 
 用户也可以直接指定 CTO／PM 等角色；`resume --role cto` 只恢复该角色资料和任务。共享状态仍由唯一维护者更新，角色切换不伪装成旧 subagent 迁移。
 
@@ -34,6 +34,10 @@ Layered project context, reviewed role memory, task archives, and recoverable fi
 | 任务目录 | CURRENT_STATE 为状态源，TASK.md 为导航，INPUT / CHECKPOINT / RESULT 保存执行资料 |
 
 已关闭任务可原位归档，退出默认恢复列表，保留证据路径和依赖。记忆去重、过时处理由维护者审查；不会按年龄自动删除。
+
+任务有效性按实际输入文件核验；其他角色的独立记忆更新不会使本任务失效。用户补充先保存，再报告旧资料缺失或输入超限。`resume` 列出损坏任务的 `task_errors` 并返回健康任务；指定任务只读取该任务及其依赖。`task-cancel` 记录取消原因、停止证据及替代任务，保留交付，不自动改写下游依赖。
+
+Git 默认只携带项目配置和共享资料，本地任务、授权与状态需要另行备份。新 clone 缺少全部任务状态时，可预览 `bootstrap-local --new-runtime`，再加 `--apply` 建立独立运行标识与空授权；它不会恢复旧历史。完整恢复需要原 checkout 的完整本地备份，不能只依赖 Git。详见接入说明。
 
 - [接入与使用](docs/getting-started.md)
 - [运行命令与数据契约](skills/team-workflow/references/config-and-state.md)

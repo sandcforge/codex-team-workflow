@@ -1,4 +1,5 @@
 # Local runtime and identity files
+# Back up these files separately for complete recovery; Git alone retains no task history.
 /coordination/TEAM_CONFIG.user.json
 /coordination/TEAM_AUTHORIZATION.json
 /coordination/PROJECT_STATE.json

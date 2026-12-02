@@ -65,10 +65,10 @@ team.py --project ROOT task-unarchive --task ID --expected-revision N --note "�
 
 归档是状态上的可逆标记：文件留在原路径，默认 resume（完整／精简）跳过，`--include-archived` 可检索；精简查看所有归档加 `--all-tasks`，指定 `--task ID` 直接可读。依赖仍引用原 completed 任务，不移动路径、不删除历史、不改变验收结果。
 
-取消、阻塞、完成是不同状态。不能为归档把 blocked/interrupted 标为 completed；未满足关闭条件时保留待办，或走独立的已授权取消流程。本 CLI 不新增取消命令。反归档只恢复可见性，不重新开工；后续修改创建关联跟进任务。
+取消、阻塞、完成是不同状态。不能为归档把 blocked/interrupted 标为 completed。用户取消或替换需求时，通过 `task-cancel --task ID --expected-revision N --note REASON` 关闭；有 active_run 时先核对真实 worker 已停止/未启动，并加 --stopped-evidence。可加 --superseded-by 指向替代任务，原交付和停止证据保留；下游依赖不会自动重定向，须由 GM 调整任务规划。完成任务不能取消。反归档只恢复可见性，不重新开工；后续修改创建关联跟进任务。
 
 ## 兼容与写入职责
 
-0.3.0 保持 schema 2，读取 0.2.x 的配置、CONTEXT 和旧 INPUT；更新 Skill 不自动改写项目记忆、重命名文件或批量归档已有任务。新模板采用 MEMORY.md，既有项目继续使用配置路径，历史证据无需迁移。
+0.3.1 保持 schema 2，读取 0.2.x／0.3.0 的配置、CONTEXT 和旧 INPUT；更新 Skill 不自动改写项目记忆、重命名文件或批量归档已有任务。新模板采用 MEMORY.md，既有项目继续使用配置路径，历史证据无需迁移。
 
 用户直接与 CTO／PM 等角色沟通时，角色方法和长期知识照常恢复；不把角色切换说成旧 subagent 进程迁移。共享状态仍由唯一维护者经 CLI 更新。简单直接任务可按用户授权完成，不伪造 spawn/attach 回执；需要受管运行、跨角色协作或接续现有任务时与当前维护者衔接，避免另起一个 GM 同时写状态。

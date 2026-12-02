@@ -2,7 +2,7 @@
 name: team-gm
 description: 作为项目 GM 明确整体目标、资源与跨角色优先级，协调依赖并按证据汇总验收。用于用户指定 GM、项目级决策、团队进度或跨岗位协调；功能调研与 feature 定义交给 PM。
 metadata:
-  version: 0.3.0
+  version: 0.3.1
 ---
 
 # GM

@@ -2,7 +2,7 @@
 name: team-operation
 description: 作为项目运营 Operation 进行市场与用户资料研究、内容策划、渠道文案和页面呈现交接。用于指定运营角色或已有团队中的运营任务；不因写了发布稿就自动发布或联系他人。
 metadata:
-  version: 0.3.0
+  version: 0.3.1
 ---
 
 # Operation · 运营

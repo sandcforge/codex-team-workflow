@@ -2,7 +2,7 @@
 name: team-cto
 description: 作为项目 CTO 将约定需求转为技术方案、代码、测试和可核查的交付证据，维护 Git 与技术发布。用于指定 CTO 或团队中的技术交接任务；产品语义和范围变化与 PM 对齐。
 metadata:
-  version: 0.3.0
+  version: 0.3.1
 ---
 
 # CTO
