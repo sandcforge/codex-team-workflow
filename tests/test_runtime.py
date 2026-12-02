@@ -41,7 +41,7 @@ class RuntimeTests(unittest.TestCase):
         result.update(outcome="completed", summary="Feature defined with explicit boundaries",
                       evidence=[{"path": evidence, "description": "Feature brief"}], memory_proposals=[])
         if proposal:
-            result["memory_proposals"] = [{"target": "team/pm/CONTEXT.md", "content": "# PM\nFiltering never mutates records.",
+            result["memory_proposals"] = [{"target": "team/pm/MEMORY.md", "content": "# PM\nFiltering never mutates records.",
                                             "sources": [evidence]}]
         rel = run["directory"] + "/result-draft.json"
         project.path(rel).write_text(team.encoded(result))
@@ -50,7 +50,7 @@ class RuntimeTests(unittest.TestCase):
     def test_two_projects_never_mix_input(self):
         for project, own, other in [(self.a, "ALPHA_ONLY", "BETA_ONLY"), (self.b, "BETA_ONLY", "ALPHA_ONLY")]:
             started = self.start(project)
-            text = project.path(started["run"]["directory"] + "/INPUT.md").read_text()
+            text = project.path(started["run"]["directory"] + "/INPUT.json").read_text()
             self.assertIn(own, text)
             self.assertNotIn(other, text)
             self.assertEqual(project.resume()["tasks"][0]["task_id"], "T1")
@@ -96,7 +96,7 @@ class RuntimeTests(unittest.TestCase):
         self.a.path(checkpoint).write_text("Completed research; remaining: define empty state. CHECKPOINT_ONLY")
         self.a.reconcile("T1", run, 3, "Host confirmed worker stopped; no external actions")
         restarted = team.Project(self.a.root).start("T1", 4)
-        text = self.a.path(restarted["run"]["directory"] + "/INPUT.md").read_text()
+        text = self.a.path(restarted["run"]["directory"] + "/INPUT.json").read_text()
         self.assertIn("CHECKPOINT_ONLY", text)
         self.assertIn("worker stopped", text)
 
@@ -125,15 +125,15 @@ class RuntimeTests(unittest.TestCase):
             run = started["run"]["run_id"]
             self.a.submit(task, run, self.draft(self.a, started, True))
             self.a.accept(task, run, 2, "Verified source evidence")
-        before = self.a.path("team/pm/CONTEXT.md").read_text()
+        before = self.a.path("team/pm/MEMORY.md").read_text()
         self.assertNotIn("never mutates", before)
         self.a.apply_memory("T1", first["run"]["run_id"], [0], 1, "Accept scoped product rule")
-        after = self.a.path("team/pm/CONTEXT.md").read_text()
+        after = self.a.path("team/pm/MEMORY.md").read_text()
         self.assertIn("never mutates", after)
         with self.assertRaisesRegex(team.TeamError, "revision conflict"):
             self.a.apply_memory("T2", second["run"]["run_id"], [0], 1, "Old review")
-        self.assertEqual(self.a.path("team/pm/CONTEXT.md").read_text(), after)
-        self.assertNotIn("never mutates", self.b.path("team/pm/CONTEXT.md").read_text())
+        self.assertEqual(self.a.path("team/pm/MEMORY.md").read_text(), after)
+        self.assertNotIn("never mutates", self.b.path("team/pm/MEMORY.md").read_text())
 
     def test_unaccepted_memory_cannot_apply(self):
         started = self.start()
@@ -144,10 +144,10 @@ class RuntimeTests(unittest.TestCase):
 
     def test_transaction_recovers_partial_write_without_replay(self):
         real_atomic = team.atomic
-        writes = {"team/pm/CONTEXT.md": "Reviewed A\n", "team/DECISIONS.md": "Reviewed B\n"}
+        writes = {"team/pm/MEMORY.md": "Reviewed A\n", "team/DECISIONS.md": "Reviewed B\n"}
         def crash(path, text):
             real_atomic(path, text)
-            if path.name == "CONTEXT.md":
+            if path.name == "MEMORY.md":
                 raise RuntimeError("Simulated crash after first durable write")
         with self.assertRaises(RuntimeError):
             with self.a.locked(), patch.object(team, "atomic", side_effect=crash):
@@ -161,11 +161,11 @@ class RuntimeTests(unittest.TestCase):
         real_atomic = team.atomic
         def crash(path, text):
             real_atomic(path, text)
-            if path.name == "CONTEXT.md":
+            if path.name == "MEMORY.md":
                 raise RuntimeError("Crash")
         with self.assertRaises(RuntimeError):
             with self.a.locked(), patch.object(team, "atomic", side_effect=crash):
-                self.a.transaction({"team/pm/CONTEXT.md": "A", "team/DECISIONS.md": "B"})
+                self.a.transaction({"team/pm/MEMORY.md": "A", "team/DECISIONS.md": "B"})
         self.a.path("team/DECISIONS.md").write_text("New user decision")
         with self.assertRaisesRegex(team.TeamError, "conflicts"):
             self.a.resume()
@@ -176,10 +176,10 @@ class RuntimeTests(unittest.TestCase):
         project.init("Empty", "Goal", "en")
         self.assertFalse(project.root.exists())
         old = self.a.config()["project"]["id"]
-        self.a.path("team/pm/CONTEXT.md").write_text("Keep custom knowledge")
+        self.a.path("team/pm/MEMORY.md").write_text("Keep custom knowledge")
         self.a.init("Aster", "ALPHA_ONLY: reading list filters", "zh-CN", True)
         self.assertEqual(self.a.config()["project"]["id"], old)
-        self.assertEqual(self.a.path("team/pm/CONTEXT.md").read_text(), "Keep custom knowledge")
+        self.assertEqual(self.a.path("team/pm/MEMORY.md").read_text(), "Keep custom knowledge")
 
     def test_init_recovers_saved_transaction(self):
         project = team.Project(self.base / "half-created")
@@ -258,7 +258,7 @@ class RuntimeTests(unittest.TestCase):
             self.a.check_run("T1", started["run"]["run_id"])
 
     def test_large_context_is_not_silently_truncated(self):
-        self.a.path("team/pm/CONTEXT.md").write_text("x" * (team.MAX_FILE + 1))
+        self.a.path("team/pm/MEMORY.md").write_text("x" * (team.MAX_FILE + 1))
         with self.assertRaisesRegex(team.TeamError, "too large"):
             self.start()
 
@@ -270,7 +270,7 @@ class RuntimeTests(unittest.TestCase):
         self.a.reject_result("T1", run, 2, "Must adapt definition to updated scope", "Host confirms worker completed")
         restarted = self.a.start("T1", 3)
         self.assertTrue(self.a.path(started["run"]["directory"] + "/RESULT.json").exists())
-        text = self.a.path(restarted["run"]["directory"] + "/INPUT.md").read_text()
+        text = self.a.path(restarted["run"]["directory"] + "/INPUT.json").read_text()
         self.assertIn("Updated project scope", text)
         self.assertIn("Must adapt definition", text)
 
@@ -355,12 +355,12 @@ class RuntimeTests(unittest.TestCase):
         started = fresh.start("T1", 3)
         pack = json.loads(fresh.path(started["run"]["directory"] + "/INPUT.json").read_text())
         self.assertIn("Keyboard can reset filters", pack["acceptance"])
-        text = fresh.path(started["run"]["directory"] + "/INPUT.md").read_text()
+        text = fresh.path(started["run"]["directory"] + "/INPUT.json").read_text()
         self.assertIn("ALPHA_REFERENCE", text)
         self.assertIn("再补充", text)
         self.assertNotIn("BETA_ONLY", text)
         b = self.b.start("T1", 1)
-        other = self.b.path(b["run"]["directory"] + "/INPUT.md").read_text()
+        other = self.b.path(b["run"]["directory"] + "/INPUT.json").read_text()
         self.assertNotIn("ALPHA_REFERENCE", other)
         self.assertNotIn("example.com/reference", other)
 
@@ -403,7 +403,7 @@ class RuntimeTests(unittest.TestCase):
             self.a.accept("T1", run, 3, "Review old result")
         self.a.reject_result("T1", run, 3, "Needs new keyboard acceptance", "Fixture worker completed; no live worker")
         restarted = team.Project(self.a.root).start("T1", 4)
-        text = self.a.path(restarted["run"]["directory"] + "/INPUT.md").read_text()
+        text = self.a.path(restarted["run"]["directory"] + "/INPUT.json").read_text()
         self.assertIn("REUSE_RESEARCH", text)
         self.assertIn("Escape resets filter", text)
         self.assertTrue(self.a.path(started["run"]["directory"] + "/RESULT.json").is_file())

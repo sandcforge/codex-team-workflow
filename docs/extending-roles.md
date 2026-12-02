@@ -1,12 +1,12 @@
 # 扩展角色
 
-角色 ID 来自项目配置，不固定为四项。以 QA 为例，先创建 `team/qa/PROFILE.md` 和 `team/qa/CONTEXT.md`，再在 TEAM_CONFIG 的 roles 中加入：
+角色 ID 来自项目配置，不固定为四项。以 QA 为例，先创建 `team/qa/PROFILE.md` 和 `team/qa/MEMORY.md`，再在 TEAM_CONFIG 的 roles 中加入：
 
 ```json
 "qa": {
   "enabled": true,
   "profile": "team/qa/PROFILE.md",
-  "context": "team/qa/CONTEXT.md",
+  "context": "team/qa/MEMORY.md",
   "skill": null,
   "methods": ["evidence"]
 }

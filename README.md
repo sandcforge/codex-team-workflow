@@ -1,8 +1,8 @@
 # Codex Team Workflow
 
-**v0.2.1：每项目一个 GM 入口，按任务启动角色 subagent，长期上下文保存在项目文件中。**
+**v0.3.0：角色属性、项目共识、长期记忆与任务工作集分层；支持直接与角色对话、可追溯记忆整理和任务归档。**
 
-Project-scoped context, task-scoped subagents, and recoverable file-based collaboration for Codex.
+Layered project context, reviewed role memory, task archives, and recoverable file-based collaboration for Codex.
 
 | 角色 | 职责 | Skill |
 | --- | --- | --- |
@@ -21,12 +21,25 @@ Project-scoped context, task-scoped subagents, and recoverable file-based collab
 
 可以在新聊天中恢复 GM：项目目标、决定、角色知识、任务与检查点不依赖旧聊天历史。对启动结果未知的运行先核对，已保存交付先验收，不自动重跑外部操作。
 
-可以直接说“补充到 T001：……”或“补充到当前任务”。GM 保存原文、资料和新增验收条件；执行中的旧输入需先协调后接续，避免遗漏补充。v0.2.1 兼容已有 v0.2.0 schema 2 项目。
+可以直接说“补充到 T001：……”或“补充到当前任务”。GM 保存原文、资料和新增验收条件；执行中的旧输入需先协调后接续，避免遗漏补充。v0.3.0 兼容已有 v0.2.x schema 2 项目和旧 CONTEXT.md，不要求迁移已有任务。
+
+用户也可以直接指定 CTO／PM 等角色；`resume --role cto` 只恢复该角色资料和任务。共享状态仍由唯一维护者更新，角色切换不伪装成旧 subagent 迁移。
+
+| 层 | 保存内容 |
+| --- | --- |
+| 角色 Skill | 跨项目复用的方法 |
+| PROFILE.md | 项目职责与决策边界 |
+| PROJECT.md / DECISIONS.md | 统一维护的项目共识 |
+| MEMORY.md（兼容 CONTEXT.md） | 经核实的跨任务知识；替换前留存历史 |
+| 任务目录 | CURRENT_STATE 为状态源，TASK.md 为导航，INPUT / CHECKPOINT / RESULT 保存执行资料 |
+
+已关闭任务可原位归档，退出默认恢复列表，保留证据路径和依赖。记忆去重、过时处理由维护者审查；不会按年龄自动删除。
 
 - [接入与使用](docs/getting-started.md)
 - [运行命令与数据契约](skills/team-workflow/references/config-and-state.md)
 - [扩展角色](docs/extending-roles.md)
-- [v0.2 方案与实现范围](docs/PLAN.zh-CN.md)
+- [分层记忆与归档机制](skills/team-workflow/references/memory-lifecycle.md)
+- [v0.3 方案与实现范围](docs/PLAN.zh-CN.md)
 - [验证记录及限制](docs/VALIDATION.md)
 - [设计来源](SOURCES.md)
 

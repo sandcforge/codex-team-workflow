@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "template_version": "0.2.1",
-  "workflow_version": "0.2.1",
+  "template_version": "0.3.0",
+  "workflow_version": "0.3.0",
   "project": {
     "id": null,
     "name": null,
@@ -23,7 +23,7 @@
         "coordination",
         "evidence"
       ],
-      "context": "team/gm/CONTEXT.md"
+      "context": "team/gm/MEMORY.md"
     },
     "operation": {
       "enabled": true,
@@ -32,7 +32,7 @@
       "methods": [
         "content"
       ],
-      "context": "team/operation/CONTEXT.md"
+      "context": "team/operation/MEMORY.md"
     },
     "pm": {
       "enabled": true,
@@ -42,7 +42,7 @@
         "product",
         "evidence"
       ],
-      "context": "team/pm/CONTEXT.md"
+      "context": "team/pm/MEMORY.md"
     },
     "cto": {
       "enabled": true,
@@ -51,7 +51,7 @@
       "methods": [
         "evidence"
       ],
-      "context": "team/cto/CONTEXT.md"
+      "context": "team/cto/MEMORY.md"
     }
   },
   "rules": {

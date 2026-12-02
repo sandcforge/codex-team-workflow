@@ -1,13 +1,13 @@
-# v0.2 接入与使用
+# v0.3 接入与使用
 
-五个 Skill 应相邻安装且版本均为 `0.2.1`。初次安装可使用 Codex 的 skill-installer，从本仓库选择 `skills/team-workflow`、`skills/team-gm`、`skills/team-operation`、`skills/team-pm`、`skills/team-cto`。更新前比较旧版和个人定制，备份到 Skills 目录之外，验证新包后整体替换；不覆盖业务项目 Profile 或运行记录。
+五个 Skill 应相邻安装且版本均为 `0.3.0`。初次安装可使用 Codex 的 skill-installer，从本仓库选择 `skills/team-workflow`、`skills/team-gm`、`skills/team-operation`、`skills/team-pm`、`skills/team-cto`。更新前比较旧版和个人定制，备份到 Skills 目录之外，验证新包后整体替换；不覆盖业务项目 Profile 或运行记录。
 
 ## 新项目初始化指令
 
 在目标项目自己的新聊天里发送，补齐项目资料：
 
 ```text
-使用 $team-workflow v0.2 初始化当前新项目。
+使用 $team-workflow v0.3 初始化当前新项目。
 项目名称：【填写】
 项目目标：【填写】
 产品内容语言：【填写】；内部沟通中文。
@@ -35,7 +35,7 @@ python3 <skill-dir>/scripts/team.py --project <project-root> init --name 'Demo' 
 python3 <skill-dir>/scripts/team.py --project <project-root> resume
 ```
 
-初始化生成 PROJECT、DECISIONS、四个 Profile / CONTEXT、配置、授权空模板与状态；合并项目 AGENTS 和忽略规则。它不创建真实聊天或派发模型任务。
+初始化生成 PROJECT、DECISIONS、四个 Profile / MEMORY、配置、授权空模板与状态；合并项目 AGENTS 和忽略规则。它不创建真实聊天或派发模型任务。
 
 ## 日常工作
 
@@ -60,7 +60,7 @@ GM 先创建任务并 start，记录 dispatch-begin 后调用宿主原生工具�
 
 也可以说“把下面这些补充到当前任务”。GM 能唯一确定任务时直接记录，有多个候选时确认任务 ID。补充原文按顺序落盘，换聊天后仍可读取。执行中的任务会保留检查点，用新输入接续；旧输入不能通过新要求的验收。已完成任务则建立关联跟进任务，保留原验收。只保存信息不代表开始新业务执行。详见 [任务补充规则](../skills/team-workflow/references/task-updates.md)。
 
-v0.2.1 兼容现有 v0.2.0 schema 2 项目，不用重新初始化。
+v0.3.0 兼容现有 v0.2.x schema 2 项目及配置指定的旧 CONTEXT.md，不用重新初始化。
 
 ## 换新聊天恢复
 
@@ -70,9 +70,33 @@ $team-gm 从当前项目文件恢复工作。
 不要依赖旧聊天；未知派发先核对，已有结果先验收，不盲目重跑。
 ```
 
-worker 定期保存 CHECKPOINT.md；新执行会得到旧检查点及结果。GM 接受结果后，另审候选知识再更新 CONTEXT / DECISIONS。未落盘的临时思考不能从文件恢复。
+worker 定期保存自包含的 CHECKPOINT.md；新执行装载最近一个有材料的 run 的检查点及结果，其他旧运行保留索引。GM 接受结果后，另审候选知识再更新配置指定的 MEMORY / CONTEXT 或 DECISIONS。未落盘的临时思考不能从文件恢复。
 
 一个项目同一时刻只保留一个当前 GM 调度。锁只串行化 CLI 写入，不会替你识别两个用户聊天是否都在担任 GM。
+
+## 直接与角色对话、记忆整理与归档
+
+```text
+$team-cto 这个聊天由 CTO 直接与我沟通，从本项目文件恢复角色资料。
+```
+
+```sh
+python3 <skill-dir>/scripts/team.py --project <project-root> --compact resume --role cto
+python3 <skill-dir>/scripts/team.py --project <project-root> task-show --task T001
+python3 <skill-dir>/scripts/team.py --project <project-root> memory-review --role cto
+```
+
+角色职责放 Profile，任务进度放任务文件。长期记忆只留跨任务有效知识、来源及适用范围；发现矛盾或任务关闭时审查，通过受管提案和 memory-apply 更新。该操作自动留存旧记忆；memory-review 只报告大小和来源，不自动判断语义。
+
+任务关闭、没有活跃运行并完成知识筛选后，由共享状态维护者归档：
+
+```sh
+python3 <skill-dir>/scripts/team.py --project <project-root> task-archive --task T001 --expected-revision N --note '已验收关闭' --memory-review '无可复用知识；证据保留在任务中'
+python3 <skill-dir>/scripts/team.py --project <project-root> --compact resume --include-archived --all-tasks
+python3 <skill-dir>/scripts/team.py --project <project-root> task-unarchive --task T001 --expected-revision N --note '恢复检索'
+```
+
+`N` 使用实际状态 revision。归档保留原路径与业务状态，反归档也不重新开工。详见 [记忆生命周期](../skills/team-workflow/references/memory-lifecycle.md)。
 
 ## 能力边界
 
