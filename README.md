@@ -1,6 +1,6 @@
 # Codex Team Workflow
 
-**v0.3.1：修复独立任务的记忆版本冲突、路径别名与异常恢复；新增 checkout 接入和任务取消。保留角色资料、项目共识、长期记忆与任务工作集分层。**
+**v0.3.2 支持按项目 Profile 为角色派发指定模型与推理强度，并说明 CTO、实现岗位与 QA 的分工。**
 
 Layered project context, reviewed role memory, task archives, and recoverable file-based collaboration for Codex.
 
@@ -21,7 +21,7 @@ Layered project context, reviewed role memory, task archives, and recoverable fi
 
 可以在新聊天中恢复 GM：项目目标、决定、角色知识、任务与检查点不依赖旧聊天历史。对启动结果未知的运行先核对，已保存交付先验收，不自动重跑外部操作。
 
-可以直接说“补充到 T001：……”或“补充到当前任务”。GM 保存原文、资料和新增验收条件；执行中的旧输入需先协调后接续，避免遗漏补充。v0.3.1 兼容已有 v0.2.x／v0.3.0 schema 2 项目和旧 CONTEXT.md，不要求迁移已有任务。
+可以直接说“补充到 T001：……”或“补充到当前任务”。GM 保存原文、资料和新增验收条件；执行中的旧输入需先协调后接续，避免遗漏补充。v0.3.2 兼容已有 v0.2.x／v0.3.x schema 2 项目和旧 CONTEXT.md，不要求迁移已有任务。
 
 用户也可以直接指定 CTO／PM 等角色；`resume --role cto` 只恢复该角色资料和任务。共享状态仍由唯一维护者更新，角色切换不伪装成旧 subagent 迁移。
 

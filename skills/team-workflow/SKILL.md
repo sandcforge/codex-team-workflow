@@ -2,7 +2,7 @@
 name: team-workflow
 description: 用分层项目文件恢复角色工作，维护跨任务记忆、任务交接与归档；支持 GM 调度和用户直接与角色对话。用于团队初始化、任务补充、交接、记忆整理和断点恢复；普通问答和微小修改不强制委派。
 metadata:
-  version: 0.3.1
+  version: 0.3.2
 ---
 
 # Team Workflow

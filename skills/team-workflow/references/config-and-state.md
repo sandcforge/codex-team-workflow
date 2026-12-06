@@ -1,6 +1,6 @@
 # 数据与 CLI 契约
 
-包版本 `0.3.1`，项目 schema 为 `2`。`scripts/team.py` 使用 Python 3.9+ 标准库与 POSIX flock；当前支持 macOS/Linux。不存在模型 API、后台守护进程或自动对外操作。
+包版本 `0.3.2`，项目 schema 为 `2`。`scripts/team.py` 使用 Python 3.9+ 标准库与 POSIX flock；当前支持 macOS/Linux。不存在模型 API、后台守护进程或自动对外操作。
 
 ## 唯一来源
 
@@ -24,7 +24,7 @@
 
 不再要求 TEAM_REGISTRY 或固定角色聊天。任务列表从唯一任务状态扫描得到，无需同步第二份进度索引。旧项目 schema 不自动升级。
 
-配置字段以分发模板为准，未知字段拒绝。个人 `TEAM_CONFIG.user.json` 只允许 `preferences.conversation_language` 和 `report_detail`；权限和身份不允许覆盖。角色集合可扩展，`skill: null` 使用公共流程和项目 Profile。
+配置字段以分发模板为准，未知字段拒绝。个人 `TEAM_CONFIG.user.json` 只允许 `preferences.conversation_language` 和 `report_detail`；权限和身份不允许覆盖。角色集合可扩展，`skill: null` 使用公共流程和项目 Profile。模型和推理强度写在角色 Profile，按[原生派发规则](codex-adapter.md)使用。
 
 所有业务路径相对项目根目录，拒绝绝对路径、`..`、符号链接越界及受管路径的符号链接。等价的 ./、重复斜杠和中间点段统一规范化后比较范围，包括自定义角色资料和规则路径。CLI 的 `--project` 使用规范化绝对根目录。project_id、runtime_id（新运行）、task_id、run_id 和输入版本绑定结果，不能把项目 A 的结果写入项目 B。
 

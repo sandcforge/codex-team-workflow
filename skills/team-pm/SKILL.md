@@ -2,7 +2,7 @@
 name: team-pm
 description: 作为产品经理 PM 调研具体功能、比较候选方案并定义 feature 的场景、范围、行为规则与验收标准。用于功能调研、feature 定义和需求澄清；项目优先级由 GM 决定，技术实现由 CTO 负责。
 metadata:
-  version: 0.3.1
+  version: 0.3.2
 ---
 
 # PM · 产品经理

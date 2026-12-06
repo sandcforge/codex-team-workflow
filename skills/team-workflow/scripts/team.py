@@ -16,8 +16,8 @@ import re
 import tempfile
 import uuid
 
-VERSION = "0.3.1"
-SUPPORTED_PROJECT_VERSIONS = ("0.2.0", "0.2.1", "0.2.2", "0.3.0", "0.3.1")
+VERSION = "0.3.2"
+SUPPORTED_PROJECT_VERSIONS = ("0.2.0", "0.2.1", "0.2.2", "0.3.0", "0.3.1", VERSION)
 SCHEMA = 2
 CORE = Path(__file__).resolve().parents[1]
 CONFIG = "coordination/TEAM_CONFIG.json"

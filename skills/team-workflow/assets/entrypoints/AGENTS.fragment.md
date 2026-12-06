@@ -2,7 +2,7 @@
 
 本项目通过同版本 team-workflow 与角色 Skill 工作。入口为 coordination/TEAM_CONFIG.json。GM 用 `--compact resume` 读取项目索引和未结任务，不依赖旧聊天或固定成员会话。
 
-GM 在用户授权的本项目任务内按需使用 PM、Operation、CTO subagent，显式使用全新上下文并传入本任务 INPUT 路径。保留用户模型设置，不导入其他项目资料，不让 worker 递归委派。
+GM 在用户授权的本项目任务内按需使用 已启用的角色 subagent，显式使用全新上下文并传入本任务 INPUT 路径。按当前任务的用户指令与目标角色 Profile 选择派发模型和推理强度，未配置的项目沿用宿主默认值，不导入其他项目资料，不让 worker 递归委派。
 
 GM 通过 CLI 维护共享状态和已验收上下文；worker 只写分配的交付及源码路径，阶段完成保存检查点，提交 RESULT 后回报。不要同时运行多个负责共享状态的 GM。
 

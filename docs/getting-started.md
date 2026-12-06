@@ -1,6 +1,6 @@
 # v0.3 接入与使用
 
-五个 Skill 应相邻安装且版本均为 `0.3.1`。初次安装可使用 Codex 的 skill-installer，从本仓库选择 `skills/team-workflow`、`skills/team-gm`、`skills/team-operation`、`skills/team-pm`、`skills/team-cto`。更新前比较旧版和个人定制，备份到 Skills 目录之外，验证新包后整体替换；不覆盖业务项目 Profile 或运行记录。
+五个 Skill 应相邻安装且版本均为 `0.3.2`。初次安装可使用 Codex 的 skill-installer，从本仓库选择 `skills/team-workflow`、`skills/team-gm`、`skills/team-operation`、`skills/team-pm`、`skills/team-cto`。更新前比较旧版和个人定制，备份到 Skills 目录之外，验证新包后整体替换；不覆盖业务项目 Profile 或运行记录。
 
 ## 新项目初始化指令
 
@@ -19,7 +19,7 @@
 GM 统一维护共享上下文和状态；worker 直接编写的文件限定于任务交付和获授权源码。
 CLI 管理的提交回执、锁和事务文件属于正常提交步骤。
 检查宿主实际加载的记忆设置；不要引入其他项目的业务上下文。
-保留我的模型和推理设置。已有授权不重复确认，业务操作不从角色身份推导许可。
+按角色 Profile 中已配置的模型和推理强度派发，其余沿用宿主设置。已有授权不重复确认，业务操作不从角色身份推导许可。
 本轮只初始化并汇报配置结果，不开始业务任务。
 ```
 
@@ -57,7 +57,7 @@ $team-gm 为当前项目调研“阅读状态筛选”功能，先让 PM 定义 
 确认交付后再安排后续工作。项目知识和进度都写入当前项目文件。
 ```
 
-GM 按规模选择直接执行或委派。PM 做功能研究与定义；Operation 按需要补内容和呈现；CTO 按已确定输入实现。纯研究任务不强制经过全部角色。
+GM 按规模选择直接执行或委派。PM 做功能研究与定义；Operation 按需要补内容和呈现；CTO 按项目 Profile 负责技术计划、复核或已分配的实现。项目可扩展实现与 QA 岗位，见[扩展角色](extending-roles.md)。纯研究任务不强制经过全部角色。
 
 GM 先创建任务并 start，记录 dispatch-begin 后调用宿主原生工具；有 `fork_turns` 时必须设为 none，不复制父聊天历史。派发成功后记录真实句柄并等待。工具不可用时报告未执行，不拿保存文件冒充派发。
 
@@ -73,7 +73,7 @@ GM 先创建任务并 start，记录 dispatch-begin 后调用宿主原生工具�
 
 也可以说“把下面这些补充到当前任务”。GM 能唯一确定任务时直接记录，有多个候选时确认任务 ID。补充原文按顺序落盘，换聊天后仍可读取。执行中的任务会保留检查点，用新输入接续；旧输入不能通过新要求的验收。已完成任务则建立关联跟进任务，保留原验收。只保存信息不代表开始新业务执行。详见 [任务补充规则](../skills/team-workflow/references/task-updates.md)。
 
-v0.3.1 兼容现有 v0.2.x／v0.3.0 schema 2 项目及配置指定的旧 CONTEXT.md，不用重新初始化。
+v0.3.2 兼容现有 v0.2.x／v0.3.x schema 2 项目及配置指定的旧 CONTEXT.md，不用重新初始化。
 
 ## 换新聊天恢复
 
