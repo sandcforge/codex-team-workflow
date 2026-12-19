@@ -1,6 +1,6 @@
 # v0.3 接入与使用
 
-五个 Skill 应相邻安装且版本均为 `0.3.2`。初次安装可使用 Codex 的 skill-installer，从本仓库选择 `skills/team-workflow`、`skills/team-gm`、`skills/team-operation`、`skills/team-pm`、`skills/team-cto`。更新前比较旧版和个人定制，备份到 Skills 目录之外，验证新包后整体替换；不覆盖业务项目 Profile 或运行记录。
+五个 Skill 应相邻安装且版本均为 `0.3.4`。初次安装可使用 Codex 的 skill-installer，从本仓库选择 `skills/team-workflow`、`skills/team-gm`、`skills/team-operation`、`skills/team-pm`、`skills/team-cto`。更新前比较旧版和个人定制，备份到 Skills 目录之外，验证新包后整体替换；不覆盖业务项目 Profile 或运行记录。
 
 ## 新项目初始化指令
 
@@ -13,8 +13,8 @@
 产品内容语言：【填写】；内部沟通中文。
 
 当前聊天担任 GM。先核对项目目录，预览初始化差异，再创建不冲突的文件。
-采用文件上下文和按任务启动的 subagent，不创建四个固定聊天。
-我授权 GM 在本项目已明确的任务范围内，按需委派 PM、Operation 和 CTO，
+采用文件上下文和按任务启动的 subagent，不创建固定聊天。
+我授权 GM 在本项目已明确的任务范围内，按需委派 PM、Operation、UX/UI、CTO、Senior SWE 和 QA，
 使用全新执行上下文，读取本项目文件，保存交付与检查点，并汇总验收。
 GM 统一维护共享上下文和状态；worker 直接编写的文件限定于任务交付和获授权源码。
 CLI 管理的提交回执、锁和事务文件属于正常提交步骤。
@@ -35,7 +35,7 @@ python3 <skill-dir>/scripts/team.py --project <project-root> init --name 'Demo' 
 python3 <skill-dir>/scripts/team.py --project <project-root> resume
 ```
 
-初始化生成 PROJECT、DECISIONS、四个 Profile / MEMORY、配置、授权空模板与状态；合并项目 AGENTS 和忽略规则。它不创建真实聊天或派发模型任务。
+初始化生成 PROJECT、DECISIONS、七个 Profile / MEMORY、配置、授权空模板与状态；合并项目 AGENTS 和忽略规则。它不创建真实聊天或派发模型任务。
 
 ## 新 checkout 与备份
 
@@ -57,9 +57,11 @@ $team-gm 为当前项目调研“阅读状态筛选”功能，先让 PM 定义 
 确认交付后再安排后续工作。项目知识和进度都写入当前项目文件。
 ```
 
-GM 按规模选择直接执行或委派。PM 做功能研究与定义；Operation 按需要补内容和呈现；CTO 按项目 Profile 负责技术计划、复核或已分配的实现。项目可扩展实现与 QA 岗位，见[扩展角色](extending-roles.md)。纯研究任务不强制经过全部角色。
+GM 按规模选择直接执行或委派。PM 做功能研究与定义；Operation 提供品牌与内容，UX/UI 设计界面与复查体验，CTO 写计划并复核，Senior SWE 实现与自测，QA 独立验证。旧项目按需补岗，见[扩展角色](extending-roles.md)。纯研究任务不强制经过全部角色。
 
 GM 先创建任务并 start，记录 dispatch-begin 后调用宿主原生工具；有 `fork_turns` 时必须设为 none，不复制父聊天历史。派发成功后记录真实句柄并等待。工具不可用时报告未执行，不拿保存文件冒充派发。
+
+新岗位可以直接使用 `$team-workflow 以 UI/UX 身份检查移动端表单`。前台恢复分别使用 `resume --role ux-ui`、`resume --role senior-swe` 或 `resume --role qa`。视觉任务可选用[本地 Taste 资料](../SOURCES.md#taste)。
 
 ## 给任务补充信息
 
@@ -73,7 +75,7 @@ GM 先创建任务并 start，记录 dispatch-begin 后调用宿主原生工具�
 
 也可以说“把下面这些补充到当前任务”。GM 能唯一确定任务时直接记录，有多个候选时确认任务 ID。补充原文按顺序落盘，换聊天后仍可读取。执行中的任务会保留检查点，用新输入接续；旧输入不能通过新要求的验收。已完成任务则建立关联跟进任务，保留原验收。只保存信息不代表开始新业务执行。详见 [任务补充规则](../skills/team-workflow/references/task-updates.md)。
 
-v0.3.2 兼容现有 v0.2.x／v0.3.x schema 2 项目及配置指定的旧 CONTEXT.md，不用重新初始化。
+v0.3.4 兼容现有 v0.2.x／v0.3.x schema 2 项目及配置指定的旧 CONTEXT.md，不用重新初始化。
 
 ## 换新聊天恢复
 

@@ -1,0 +1,20 @@
+{
+  "swe": {
+    "enabled": true,
+    "profile": "team/swe/PROFILE.md",
+    "context": "team/swe/MEMORY.md",
+    "skill": null,
+    "methods": [
+      "evidence"
+    ]
+  },
+  "qa": {
+    "enabled": true,
+    "profile": "team/qa/PROFILE.md",
+    "context": "team/qa/MEMORY.md",
+    "skill": null,
+    "methods": [
+      "evidence"
+    ]
+  }
+}

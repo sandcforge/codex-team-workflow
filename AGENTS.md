@@ -2,8 +2,8 @@
 
 This repository contains reusable Skills and templates for new projects. Keep project identities, grants, credentials and real task histories out of the package and examples.
 
-- Initial roles are `gm`, `operation`, `pm` and `cto`. Role IDs are extensible; `operation` is the canonical ID for 运营 / operations.
-- GM owns project goals, priorities and resource tradeoffs. PM focuses on feature research and feature definition, including behavior and acceptance criteria. Operation owns market/user research, content, channels and presentation. CTO owns technical implementation and evidence.
+- Default roles are `gm`, `operation`, `pm`, `cto`, `ux-ui`, `senior-swe` and `qa`. Role IDs are extensible; `operation` is the canonical ID for 运营 / operations.
+- GM owns project goals, priorities and resource tradeoffs. PM focuses on feature research and feature definition, including behavior and acceptance criteria. Operation owns market/user research, brand, content and channels. UX/UI owns design and experience review. CTO owns technical planning and review. Senior SWE implements and self-tests. QA independently tests and retests fixes.
 - Shared protocol lives in `skills/team-workflow`; role entry Skills reference it. Install the five Skill directories together at the same version. Project Profiles are generated assets owned by the adopting project.
 - v0.3 separates role profiles, shared project facts, long-term memory and task state. Roles may also work directly in the user chat; task-scoped subagents remain available. Keep shared context/state under GM control; workers write only assigned outputs. Native agent tools perform delegation; the local CLI never pretends to send messages.
 - Keep `docs/PLAN.zh-CN.md`, README and version metadata aligned with actual scope. Dependencies on upstream projects are conceptual references, not dynamically loaded instructions.

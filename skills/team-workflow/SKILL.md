@@ -1,8 +1,8 @@
 ---
 name: team-workflow
-description: 用分层项目文件恢复角色工作，维护跨任务记忆、任务交接与归档；支持 GM 调度和用户直接与角色对话。用于团队初始化、任务补充、交接、记忆整理和断点恢复；普通问答和微小修改不强制委派。
+description: 用分层项目文件恢复角色工作，维护跨任务记忆、任务交接与归档；支持 GM 调度和直接角色对话，包括 UI/UX、Senior SWE 或 QA。用于团队初始化、任务补充、交接、记忆整理和断点恢复；普通问答和微小修改不强制委派。
 metadata:
-  version: 0.3.2
+  version: 0.3.4
 ---
 
 # Team Workflow
@@ -21,6 +21,7 @@ metadata:
 
 PROFILE 不是全局 AGENTS.md：通用方法放 Skill，项目角色定制留在项目。任务动态资料用 TASK.md，不把进度写入自动发现的 AGENTS.md。归档采用原位标记，排除默认恢复列表，保留路径与证据。
 
+- 用户或 GM 要求完整 feature 交付时，读 [Feature 交付流程](references/feature-delivery.md)。
 - 初始化或恢复：读 [bootstrap.md](references/bootstrap.md)。
 - 记忆提炼、去重、过时处理与任务归档：读 [memory-lifecycle.md](references/memory-lifecycle.md)。
 - 任务拆分、交接、验收与上下文维护：读 [workflow.md](references/workflow.md)。
@@ -28,7 +29,13 @@ PROFILE 不是全局 AGENTS.md：通用方法放 Skill，项目角色定制留�
 - CLI、文件格式、写入和恢复规则：读 [config-and-state.md](references/config-and-state.md)。
 - 启动、等待、停止 subagent 和记忆设置：读 [codex-adapter.md](references/codex-adapter.md)。
 
-入口为 [GM](../team-gm/SKILL.md)、[Operation](../team-operation/SKILL.md)、[PM](../team-pm/SKILL.md)、[CTO](../team-cto/SKILL.md)。岗位可扩展，职责以项目 Profile 为准。PM 聚焦功能调研和 feature 定义，GM 决定项目优先级与资源。
+独立入口为 [GM](../team-gm/SKILL.md)、[Operation](../team-operation/SKILL.md)、[PM](../team-pm/SKILL.md)、[CTO](../team-cto/SKILL.md)。另外三个独立角色共用本入口，各有自己的 Profile、记忆与任务。仅按当前角色读对应方法，实际职责以项目 Profile 为准。
+
+- UI/UX 或 UX/UI 对应 [ux-ui](references/methods/ux-ui.md)，负责交互、视觉和体验复查。
+- Senior SWE 对应 [senior-swe](references/methods/senior-swe.md)，负责实现、自测和修复。
+- QA 对应 [qa](references/methods/qa.md)，负责独立端到端验证、回归和复测。
+
+直接对话先用 `--compact resume --role <角色 ID>` 恢复。收到任务 INPUT 时先按下方协议核对身份与来源，再读本角色方法。按[协作流程](references/workflow.md)保存 CHECKPOINT，用 `submit` 提交 RESULT，向 GM 回报交付、证据路径及未通过项。worker 不递归派发。
 
 ## 执行原则
 

@@ -217,19 +217,78 @@ class RuntimeTests(unittest.TestCase):
         with self.assertRaisesRegex(team.TeamError, "permissions"):
             self.a.resume()
 
+    def test_default_roles_have_separate_snapshots_and_task_views(self):
+        roles = self.a.config()["roles"]
+        self.assertEqual(set(roles), {"gm", "operation", "pm", "cto", "ux-ui", "senior-swe", "qa"})
+        self.assertTrue(all(r["enabled"] for r in roles.values()))
+        files = {r[field] for r in roles.values() for field in ("profile", "context")}
+        self.assertEqual(len(files), 2 * len(roles))
+        for role in ("ux-ui", "senior-swe", "qa"):
+            self.a.create(role, role, "Review fixture", ["Provide evidence"])
+            run = self.a.start(role, 1)["run"]
+            pack = team.read_json(self.a.path(run["directory"] + "/INPUT.json"))
+            self.assertEqual(pack["role"], role)
+            self.assertEqual(Path(pack["skill"]), team.CORE / "SKILL.md")
+            self.assertIn(role, roles[role]["methods"])
+            self.assertEqual(files.intersection(f["path"] for f in pack["files"]),
+                             {roles[role]["profile"], roles[role]["context"]})
+            with self.assertRaisesRegex(team.TeamError, "not in this run"):
+                self.a.input_show(role, run["run_id"], roles["operation"]["context"])
+        for role in ("ux-ui", "senior-swe", "qa"):
+            view = team.Project(self.a.root).resume(role)
+            self.assertEqual([t["task_id"] for t in view["tasks"]], [role])
+        self.assertEqual(len(self.a.resume()["tasks"]), 3)
+
+    def test_engineering_rules_are_scoped_and_frozen(self):
+        config = self.a.config()
+        for group in ("development", "release"):
+            path = group + ".md"
+            self.a.path(path).write_text(group)
+            config["rules"][group] = [path]
+        self.a.path(team.CONFIG).write_text(team.encoded(config))
+        for role in config["roles"]:
+            paths = {f["path"] for f in self.a.context(role)["files"]}
+            self.assertEqual("development.md" in paths, role in ("cto", "senior-swe", "qa"))
+            self.assertEqual("release.md" in paths, role == "cto")
+        self.a.create("S1", "senior-swe", "Implement", ["Test"], write_paths=["src"])
+        run = self.a.start("S1", 1)["run"]
+        self.a.path("development.md").write_text("updated rules")
+        with self.assertRaisesRegex(team.TeamError, "Input changed"):
+            self.a.check_run("S1", run["run_id"])
+
+    def test_existing_four_role_projects_keep_config_and_custom_profile(self):
+        c = self.a.config()
+        for role in ("ux-ui", "senior-swe", "qa"):
+            del c["roles"][role]
+        profile = self.a.path(c["roles"]["cto"]["profile"])
+        profile.write_text("Custom implementation role")
+        for version in ("0.3.2", "0.3.3"):
+            c.update(workflow_version=version, template_version=version)
+            self.a.path(team.CONFIG).write_text(team.encoded(c))
+            project = c["project"]
+            result = self.a.init(project["name"], project["goal"], project["output_language"], True)
+            self.assertEqual(result["status"], "already_initialized")
+            self.assertEqual(self.a.config(), c)
+            self.assertEqual(profile.read_text(), "Custom implementation role")
+            self.assertEqual(self.a.resume("cto")["tasks"], [])
+            with self.assertRaisesRegex(team.TeamError, "not enabled"):
+                self.a.resume("qa")
+
     def test_custom_role_needs_no_runtime_change(self):
         c = self.a.config()
-        c["roles"]["qa"] = {"enabled": True, "profile": "team/qa/PROFILE.md", "context": "team/qa/CONTEXT.md",
-                             "skill": None, "methods": ["evidence"]}
+        c["roles"]["editor"] = {
+            "enabled": True, "profile": "team/editor/PROFILE.md", "context": "team/editor/CONTEXT.md",
+            "skill": None, "methods": ["evidence"],
+        }
         for filename in ("PROFILE.md", "CONTEXT.md"):
-            path = self.a.path("team/qa/" + filename)
+            path = self.a.path("team/editor/" + filename)
             path.parent.mkdir(exist_ok=True)
-            path.write_text("QA evidence review")
+            path.write_text("Editorial review")
         self.a.path(team.CONFIG).write_text(team.encoded(c))
-        self.a.create("Q1", "qa", "Review feature evidence", ["Report findings"])
+        self.a.create("Q1", "editor", "Review feature evidence", ["Report findings"])
         started = self.a.start("Q1", 1)
         pack = json.loads(self.a.path(started["run"]["directory"] + "/INPUT.json").read_text())
-        self.assertEqual(pack["role"], "qa")
+        self.assertEqual(pack["role"], "editor")
 
     def test_concurrent_expected_revision_has_one_winner(self):
         self.a.create("T1", "pm", "Task", ["Criterion"])

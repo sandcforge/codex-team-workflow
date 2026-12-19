@@ -23,3 +23,7 @@
 采用的是适合本方案的原则。上游角色中固定的技术栈、增长数字、路径、工具假设和强制返工规则不自动成为本方案要求。
 
 运行适配参考：[Codex Subagents](https://learn.chatgpt.com/docs/agent-configuration/subagents) 和 [Memories](https://learn.chatgpt.com/docs/customization/memories)，于 2026-12-01 核对。v0.2 CLI 为本仓库原创，不复制上游实现。
+
+## Taste
+
+仅供 `ux-ui` 角色在视觉任务中选用的本地设计资料来自 [Leonxlnx/taste-skill 2.6](https://github.com/Leonxlnx/taste-skill/tree/bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb/skills/taste-skill)（[MIT 许可](https://github.com/Leonxlnx/taste-skill/blob/bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb/LICENSE)）。如需配置，将该版本的 `skills/taste-skill` 目录及根许可放在 `$CODEX_HOME/role-resources/team-ux-ui/taste-skill/`，默认 `CODEX_HOME` 为 `~/.codex`。团队包不分发上游文件，不注册全局入口或钩子。角色范围由工作流约定，文件系统权限仍由宿主管理。

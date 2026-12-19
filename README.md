@@ -1,17 +1,20 @@
 # Codex Team Workflow
 
-**v0.3.2 支持按项目 Profile 为角色派发指定模型与推理强度，并说明 CTO、实现岗位与 QA 的分工。**
+**v0.3.4 默认启用七个角色，按任务需要交接需求、内容、界面、技术方案、实现和独立测试。**
 
 Layered project context, reviewed role memory, task archives, and recoverable file-based collaboration for Codex.
 
 | 角色 | 职责 | Skill |
 | --- | --- | --- |
 | GM | 项目目标、优先级、协调、状态与上下文验收 | [team-gm](skills/team-gm/SKILL.md) |
-| Operation | 市场与用户资料、内容、渠道、页面呈现 | [team-operation](skills/team-operation/SKILL.md) |
+| Operation | 市场与用户研究、品牌语气、内容和渠道 | [team-operation](skills/team-operation/SKILL.md) |
 | PM | 功能调研、方案对比、feature 定义与验收标准 | [team-pm](skills/team-pm/SKILL.md) |
-| CTO | 技术方案、实现、Git、测试与技术交付 | [team-cto](skills/team-cto/SKILL.md) |
+| CTO | 技术计划、架构与环境、实现复核及发布风险 | [team-cto](skills/team-cto/SKILL.md) |
+| UX/UI · `ux-ui` | 交互、视觉、组件、可访问性与体验复查 | [team-workflow · UX/UI](skills/team-workflow/references/methods/ux-ui.md) |
+| Senior SWE · `senior-swe` | 实现、迁移、工程自测、自动化与修复 | [team-workflow · Senior SWE](skills/team-workflow/references/methods/senior-swe.md) |
+| QA · `qa` | 独立测试、回归、缺陷与复测 | [team-workflow · QA](skills/team-workflow/references/methods/qa.md) |
 
-[team-workflow](skills/team-workflow/SKILL.md) 提供公共协议与本地 CLI。五个目录一起安装，版本保持一致。无需维护四个固定聊天，也无需额外模型 API 服务；模型执行使用目标 Codex 环境的原生 subagent 工具。
+[team-workflow](skills/team-workflow/SKILL.md) 提供公共协议与本地 CLI。五个目录一起安装，版本保持一致。无需维护固定聊天，也无需额外模型 API 服务；模型执行使用目标 Codex 环境的原生 subagent 工具。
 
 ```text
 用户 → GM 读取项目文件 → 生成任务输入 → 全新角色 subagent
@@ -19,11 +22,15 @@ Layered project context, reviewed role memory, task archives, and recoverable fi
           验收后更新上下文 ← 交付文件、证据与候选知识
 ```
 
+例如：“把草稿自动保存走完整 feature 流程，从 PM 需求文档做到 QA 端到端验收。” GM 按实际依赖安排交接，保留需求、设计、实现版本和测试证据。参见 [Feature 交付流程](skills/team-workflow/references/feature-delivery.md)。
+
 可以在新聊天中恢复 GM：项目目标、决定、角色知识、任务与检查点不依赖旧聊天历史。对启动结果未知的运行先核对，已保存交付先验收，不自动重跑外部操作。
 
-可以直接说“补充到 T001：……”或“补充到当前任务”。GM 保存原文、资料和新增验收条件；执行中的旧输入需先协调后接续，避免遗漏补充。v0.3.2 兼容已有 v0.2.x／v0.3.x schema 2 项目和旧 CONTEXT.md，不要求迁移已有任务。
+可以直接说“补充到 T001：……”或“补充到当前任务”。GM 保存原文、资料和新增验收条件；执行中的旧输入需先协调后接续，避免遗漏补充。v0.3.4 兼容已有 v0.2.x／v0.3.x schema 2 项目和旧 CONTEXT.md，不要求迁移已有任务。
 
-用户也可以直接指定 CTO／PM 等角色；`resume --role cto` 只恢复该角色资料和任务。共享状态仍由唯一维护者更新，角色切换不伪装成旧 subagent 迁移。
+UX/UI 可按需参考 [Taste 设计资料](SOURCES.md#taste)，无需全局安装。旧项目保留自己的岗位和记忆，按需[补齐角色](docs/extending-roles.md)。
+
+用户也可以直接指定 UX/UI、Senior SWE、QA 等角色；`resume --role ux-ui` 只恢复该角色资料和任务。共享状态仍由唯一维护者更新，角色切换不伪装成旧 subagent 迁移。
 
 | 层 | 保存内容 |
 | --- | --- |

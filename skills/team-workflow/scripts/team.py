@@ -16,8 +16,8 @@ import re
 import tempfile
 import uuid
 
-VERSION = "0.3.2"
-SUPPORTED_PROJECT_VERSIONS = ("0.2.0", "0.2.1", "0.2.2", "0.3.0", "0.3.1", VERSION)
+VERSION = "0.3.4"
+SUPPORTED_PROJECT_VERSIONS = ("0.2.0", "0.2.1", "0.2.2", "0.3.0", "0.3.1", "0.3.2", "0.3.3", VERSION)
 SCHEMA = 2
 CORE = Path(__file__).resolve().parents[1]
 CONFIG = "coordination/TEAM_CONFIG.json"
@@ -538,8 +538,10 @@ class Project:
         r = c["roles"][role]
         paths = [CONFIG, "team/PROJECT.md", "team/DECISIONS.md", r["profile"], r["context"],
                  "coordination/TEAM_AUTHORIZATION.json"] + c["rules"]["project"]
+        if role in ("cto", "senior-swe", "qa"):
+            paths += c["rules"]["development"]
         if role == "cto":
-            paths += c["rules"]["development"] + c["rules"]["release"]
+            paths += c["rules"]["release"]
         if task:
             paths += ["coordination/tasks/" + task["task_id"] + "/BRIEF.md"] + task["inputs"]
             for entry, record in zip(task.get("updates", []), self.updates(task)):

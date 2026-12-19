@@ -11,7 +11,7 @@ python3 <skill-dir>/scripts/team.py --project <项目绝对路径> init --name '
 
 第一次是只读预览，不创建目录；用户已授权初始化时继续 apply。存在冲突会停止，不覆盖用户定制。相同参数重复初始化保留 project_id、上下文和任务。旧 schema 不自动迁移。
 
-生成四个角色 Profile 与 MEMORY、PROJECT.md、DECISIONS.md、项目配置、授权空模板和项目状态；增量合并 AGENTS 与忽略规则。初始化不会创建聊天、登记常驻角色会话或调用外部服务。
+生成七个角色 Profile 与 MEMORY、PROJECT.md、DECISIONS.md、项目配置、授权空模板和项目状态；增量合并 AGENTS 与忽略规则。初始化不会创建聊天、登记常驻角色会话或调用外部服务。
 
 模板的 `.codex/config.toml` 请求关闭此工作流的 Codex 自动记忆使用与生成。已有内容与模板相同则幂等保留；定制内容须先核对/合并，再用 init --keep-host-config 原样保留。目标宿主必须实际信任并加载项目配置；文件存在本身不证明设置已生效。参见 [会话适配](codex-adapter.md)。
 

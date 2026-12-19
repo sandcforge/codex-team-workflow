@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "template_version": "0.3.2",
-  "workflow_version": "0.3.2",
+  "template_version": "0.3.4",
+  "workflow_version": "0.3.4",
   "project": {
     "id": null,
     "name": null,
@@ -52,6 +52,36 @@
         "evidence"
       ],
       "context": "team/cto/MEMORY.md"
+    },
+    "ux-ui": {
+      "enabled": true,
+      "profile": "team/ux-ui/PROFILE.md",
+      "skill": null,
+      "methods": [
+        "ux-ui",
+        "evidence"
+      ],
+      "context": "team/ux-ui/MEMORY.md"
+    },
+    "senior-swe": {
+      "enabled": true,
+      "profile": "team/senior-swe/PROFILE.md",
+      "skill": null,
+      "methods": [
+        "senior-swe",
+        "evidence"
+      ],
+      "context": "team/senior-swe/MEMORY.md"
+    },
+    "qa": {
+      "enabled": true,
+      "profile": "team/qa/PROFILE.md",
+      "skill": null,
+      "methods": [
+        "qa",
+        "evidence"
+      ],
+      "context": "team/qa/MEMORY.md"
     }
   },
   "rules": {
