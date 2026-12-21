@@ -1,6 +1,6 @@
 # v0.3 接入与使用
 
-五个 Skill 应相邻安装且版本均为 `0.3.4`。初次安装可使用 Codex 的 skill-installer，从本仓库选择 `skills/team-workflow`、`skills/team-gm`、`skills/team-operation`、`skills/team-pm`、`skills/team-cto`。更新前比较旧版和个人定制，备份到 Skills 目录之外，验证新包后整体替换；不覆盖业务项目 Profile 或运行记录。
+五个 Skill 应相邻安装且版本均为 `0.3.5`。初次安装可使用 Codex 的 skill-installer，从本仓库选择 `skills/team-workflow`、`skills/team-gm`、`skills/team-operation`、`skills/team-pm`、`skills/team-cto`。更新前比较旧版和个人定制，备份到 Skills 目录之外，验证新包后整体替换；不覆盖业务项目 Profile 或运行记录。
 
 ## 新项目初始化指令
 
@@ -52,6 +52,8 @@ python3 <skill-dir>/scripts/team.py --project <project-root> bootstrap-local --n
 
 ## 日常工作
 
+简单问答和单人小改按角色加载，已有来源可用 `--compact context-pack --role gm --known-context KEY` 检查变化。查询任务仍用 resume，扫描期间复用已验证的项目标识。支持单目录 `.team` 与原布局，取消记录可导航至替代任务。 新项目使用 `init --layout dot-team` 可选择单目录，已有项目自动识别。
+
 ```text
 $team-gm 为当前项目调研“阅读状态筛选”功能，先让 PM 定义 feature，
 确认交付后再安排后续工作。项目知识和进度都写入当前项目文件。
@@ -75,7 +77,7 @@ GM 先创建任务并 start，记录 dispatch-begin 后调用宿主原生工具�
 
 也可以说“把下面这些补充到当前任务”。GM 能唯一确定任务时直接记录，有多个候选时确认任务 ID。补充原文按顺序落盘，换聊天后仍可读取。执行中的任务会保留检查点，用新输入接续；旧输入不能通过新要求的验收。已完成任务则建立关联跟进任务，保留原验收。只保存信息不代表开始新业务执行。详见 [任务补充规则](../skills/team-workflow/references/task-updates.md)。
 
-v0.3.4 兼容现有 v0.2.x／v0.3.x schema 2 项目及配置指定的旧 CONTEXT.md，不用重新初始化。
+v0.3.5 兼容现有 v0.2.x／v0.3.x schema 2 项目及配置指定的旧 CONTEXT.md，不用重新初始化。
 
 ## 换新聊天恢复
 

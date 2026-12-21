@@ -1,6 +1,8 @@
 # Codex Team Workflow
 
-**v0.3.4 默认启用七个角色，按任务需要交接需求、内容、界面、技术方案、实现和独立测试。**
+**v0.3.5 默认启用七个角色，按任务需要交接需求、内容、界面、技术方案、实现和独立测试。**
+
+简单问答和单人小改按角色加载，已有来源可用 `--compact context-pack --role gm --known-context KEY` 检查变化。查询任务仍用 resume，扫描期间复用已验证的项目标识。支持单目录 `.team` 与原布局，取消记录可导航至替代任务。
 
 Layered project context, reviewed role memory, task archives, and recoverable file-based collaboration for Codex.
 
@@ -26,7 +28,7 @@ Layered project context, reviewed role memory, task archives, and recoverable fi
 
 可以在新聊天中恢复 GM：项目目标、决定、角色知识、任务与检查点不依赖旧聊天历史。对启动结果未知的运行先核对，已保存交付先验收，不自动重跑外部操作。
 
-可以直接说“补充到 T001：……”或“补充到当前任务”。GM 保存原文、资料和新增验收条件；执行中的旧输入需先协调后接续，避免遗漏补充。v0.3.4 兼容已有 v0.2.x／v0.3.x schema 2 项目和旧 CONTEXT.md，不要求迁移已有任务。
+可以直接说“补充到 T001：……”或“补充到当前任务”。GM 保存原文、资料和新增验收条件；执行中的旧输入需先协调后接续，避免遗漏补充。v0.3.5 兼容已有 v0.2.x／v0.3.x schema 2 项目和旧 CONTEXT.md，不要求迁移已有任务。
 
 UX/UI 可按需参考 [Taste 设计资料](SOURCES.md#taste)，无需全局安装。旧项目保留自己的岗位和记忆，按需[补齐角色](docs/extending-roles.md)。
 

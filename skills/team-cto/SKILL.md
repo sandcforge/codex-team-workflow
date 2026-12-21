@@ -2,7 +2,7 @@
 name: team-cto
 description: 作为项目 CTO 制定技术计划、评估环境与风险、复核实现和测试证据，按授权管理发布。用于指定 CTO 或团队中的技术交接任务；产品语义和范围变化与 PM 对齐。
 metadata:
-  version: 0.3.4
+  version: 0.3.5
 ---
 
 # CTO
@@ -13,7 +13,7 @@ metadata:
 
 PROFILE 只保存项目职责；配置 `context` 指向的 MEMORY.md（旧项目为 CONTEXT.md）只保存经核实的跨任务知识；项目共识和任务进度分别回到 PROJECT／DECISIONS 与任务文件。具体整理和归档见 [记忆生命周期](../team-workflow/references/memory-lifecycle.md)。
 
-用户指定直接与本角色沟通时，使用 `scripts/team.py --project <当前项目> --compact resume --role cto` 读取角色资料与任务索引，不要求先成为 subagent。当前角色直接回答和完成已授权的简单工作；受管任务、共享状态和跨角色调度仍与唯一维护者衔接，不伪造派发回执或独立复核。
+用户指定直接与本角色沟通时，按公共包最小恢复范围选择 `--compact context-pack --role cto` 或任务恢复，已读且未变的资料直接复用，不要求先成为 subagent。当前角色直接回答和完成已授权的简单工作；受管任务、共享状态和跨角色调度仍与唯一维护者衔接，不伪造派发回执或独立复核。
 
 ## 工作方法
 

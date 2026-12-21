@@ -16,14 +16,15 @@ import re
 import tempfile
 import uuid
 
-VERSION = "0.3.4"
-SUPPORTED_PROJECT_VERSIONS = ("0.2.0", "0.2.1", "0.2.2", "0.3.0", "0.3.1", "0.3.2", "0.3.3", VERSION)
+VERSION = "0.3.5"
+SUPPORTED_PROJECT_VERSIONS = ("0.2.0", "0.2.1", "0.2.2", "0.3.0", "0.3.1", "0.3.2", "0.3.3", "0.3.4", VERSION)
 SCHEMA = 2
 CORE = Path(__file__).resolve().parents[1]
 CONFIG = "coordination/TEAM_CONFIG.json"
+# Legacy layout paths remain importable for existing integrations.
 META = "coordination/PROJECT_STATE.json"
-JOURNAL = "coordination/.transaction.json"
 LOCK = "coordination/.write.lock"
+JOURNAL = "coordination/.transaction.json"
 MAX_CONTEXT = 250_000
 MAX_FILE = 80_000
 MEMORY_REVIEW_CHARS = 6000
@@ -168,6 +169,11 @@ def input_markdown(pack):
             "external actions require actual authorization.\n\n" + encoded(view))
 
 
+def context_key(context):
+    index = {**context, "files": source_manifest(context["files"])}
+    return digest(encoded(index).encode("utf-8"))
+
+
 def compact_result(result, *, all_tasks=False):
     """Presentation only: never modify persisted contracts or weaken validation."""
     if not isinstance(result, dict):
@@ -181,6 +187,7 @@ def compact_result(result, *, all_tasks=False):
         return {"project_id": result["project_id"], "project_root": result["project_root"],
                 "runtime_id": context.get("runtime_id"),
                 "context_revision": context["context_revision"],
+                "context_key": context_key(context),
                 "context_sources": source_manifest(context["files"]), "task_counts": counts,
                 "task_errors": result.get("task_errors", []),
                 "tasks": [{**{k: t[k] for k in ("task_id", "role", "status", "revision", "next_action",
@@ -192,7 +199,7 @@ def compact_result(result, *, all_tasks=False):
                 "warning": result["warning"]}
     if "files" in result and "context_revision" in result:
         return {**{k: v for k, v in result.items() if k != "files"},
-                "files": source_manifest(result["files"])}
+                "context_key": context_key(result), "files": source_manifest(result["files"])}
     if "task" in result and "run" in result:
         return {"task": compact_result(result["task"]), "run": result["run"], "input": result["input"]}
     if "task_id" in result and "runs" in result:
@@ -208,20 +215,68 @@ def compact_result(result, *, all_tasks=False):
     return result
 
 
+def dot_path(rel):
+    """Native name for a workflow-owned template or historical input."""
+    rel = canonical(rel)
+    if rel.startswith("coordination/"):
+        return ".team/" + rel[len("coordination/"):]
+    if rel.startswith("team/"):
+        return (".team/roles/" if rel.count("/") > 1 else ".team/") + rel[len("team/"):]
+    return rel
+
+
+def shared_text(text):
+    """Keep navigation readable without publishing local identifiers or raw inputs."""
+    for pattern, label in (
+        (r"https?://[^\s，。；、：）)]+", "链接"),
+        (r"/(?:Users|private|tmp|home)/[A-Za-z0-9._/~-]+", "本机路径"),
+        (r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", "邮箱"),
+        (r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}", "对象 ID"),
+        (r"[0-9a-f]{24,}", "摘要"),
+        (r"[a-z0-9.-]+\.(?:workers\.dev|supabase\.co)|dev\.[a-z0-9.-]+\.[a-z]{2,}", "服务地址"),
+        (r"[a-z0-9-]+-[a-z0-9]+-dev(?:-db)?(?![a-z0-9-])|[a-z0-9-]{10,}(?= (?:stripe|sandbox))", "环境"),
+        (r"#\d{4,}|(?:pi|cs_test|ch|evt|re|acct|cus)_[a-z0-9]{8,}", "业务编号"),
+    ):
+        text = re.sub(pattern, "[" + label + "]", text, flags=re.I)
+    if re.search(r"(?i)BEGIN .*PRIVATE KEY|github_pat_|gh[pousr]_|(?:sk|rk|pk)_(?:live|test)_|whsec_|"
+                 r"(?:AKIA|ASIA)[A-Z0-9]{16}|Bearer\s+\S{8,}|\w+://\S+@\S+|"
+                 r"""(?:password|secret|api[_-]?key|token|密码|密钥|口令)['"]?\s*[:=：]\s*\S+""", text):
+        return "[private]"
+    return " ".join(text.split()).replace("<", "&lt;").replace(">", "&gt;")
+
+
+
 class Project:
-    def __init__(self, root):
+    def __init__(self, root, *, dot_team=False):
         self.root = Path(root).absolute()
         require(not self.root.is_symlink(), "Project root cannot be a symlink")
         require(self.root.resolve() == self.root, "Use the canonical project root")
+
+        # Resolve the layout once per project. Never combine state or locks from two roots.
+        modern = self.path(".team/TEAM_CONFIG.json").exists() or self.path(".team/.transaction.json").exists()
+        legacy = self.path(CONFIG).exists() or self.path(JOURNAL).exists()
+        require(not (legacy and (modern or dot_team)), "Conflicting team layouts; finish migration before writing")
+        require(modern or not self.path(".team/PROJECT_STATE.json").exists(),
+                "Missing .team configuration; restore it before continuing")
+        self.dot_team = modern or dot_team
+        self.state_dir = ".team" if self.dot_team else "coordination"
+        self.tasks_dir = self.state_dir + "/tasks"
+        self.config_path = self.state_dir + "/TEAM_CONFIG.json"
+        self.meta_path = self.state_dir + "/PROJECT_STATE.json"
+        self.journal_path = self.state_dir + "/.transaction.json"
+        self.lock_path = self.state_dir + "/.write.lock"
+        docs = ".team" if self.dot_team else "team"
+        self.project_path = docs + "/PROJECT.md"
+        self.decisions_path = docs + "/DECISIONS.md"
 
     def path(self, rel):
         return safe(self.root, rel)
 
     @contextmanager
     def locked(self, *, create=False):
-        require(create or self.path(CONFIG).is_file() or self.path(JOURNAL).is_file(),
+        require(create or self.path(self.config_path).is_file() or self.path(self.journal_path).is_file(),
                 "Project not initialized")
-        lock_path = self.path(LOCK)
+        lock_path = self.path(self.lock_path)
         lock_path.parent.mkdir(parents=True, exist_ok=True)
         with lock_path.open("a+") as lock:
             try:
@@ -235,7 +290,7 @@ class Project:
                 fcntl.flock(lock, fcntl.LOCK_UN)
 
     def recover(self):
-        journal = self.path(JOURNAL)
+        journal = self.path(self.journal_path)
         if not journal.exists():
             return
         data = read_json(journal)
@@ -256,11 +311,11 @@ class Project:
             path = self.path(rel)
             require(not path.exists() or path.is_file(), "Output path is not a file")
             entries.append({"path": rel, "before": hash_file(path), "text": text})
-        atomic(self.path(JOURNAL), encoded({"root": str(self.root), "writes": entries}))
+        atomic(self.path(self.journal_path), encoded({"root": str(self.root), "writes": entries}))
         self.recover()
 
     def config(self, *, require_state=True):
-        c = read_json(self.path(CONFIG))
+        c = read_json(self.path(self.config_path))
         require(set(c) == {"schema_version", "template_version", "workflow_version", "project",
                            "preferences", "roles", "rules", "runtime"}, "Unknown/missing config fields")
         require(c["schema_version"] == SCHEMA and c["workflow_version"] in SUPPORTED_PROJECT_VERSIONS,
@@ -278,6 +333,8 @@ class Project:
             require(set(role) == {"enabled", "profile", "context", "skill", "methods"}, "Invalid role fields")
             require(type(role["enabled"]) is bool, "Invalid role enabled flag")
             for field in ("profile", "context"):
+                require(not self.dot_team or within(role[field], ".team/roles/" + role_id),
+                        "Role profile and memory must be in .team/roles/<role>")
                 require(self.path(role[field]).is_file(), "Missing role " + field)
                 role[field] = canonical(role[field])
             require(role["skill"] is None or re.fullmatch(r"[a-z][a-z0-9-]*", role["skill"]), "Invalid Skill name")
@@ -293,7 +350,7 @@ class Project:
             for rel in group:
                 require(self.path(rel).is_file(), "Missing rule file")
             c["rules"][name] = [canonical(rel) for rel in group]
-        user = self.path("coordination/TEAM_CONFIG.user.json")
+        user = self.path(self.state_dir + "/TEAM_CONFIG.user.json")
         if user.exists():
             overrides = read_json(user)
             require(set(overrides) == {"preferences"} and isinstance(overrides["preferences"], dict),
@@ -305,24 +362,94 @@ class Project:
         require(isinstance(c["preferences"]["conversation_language"], str) and
                 c["preferences"]["report_detail"] in ("concise", "normal", "detailed"), "Invalid preferences")
         if require_state:
-            require(self.path(META).is_file(),
+            require(self.path(self.meta_path).is_file(),
                     "Local project state is missing. Restore the complete local backup, or preview "
                     "bootstrap-local --new-runtime for a checkout without task history; do not reset existing runs")
-            meta = read_json(self.path(META))
+            meta = read_json(self.path(self.meta_path))
             require(meta["project_id"] == c["project"]["id"], "Project identity mismatch")
         return c
 
     def meta(self):
-        return read_json(self.path(META))
+        return read_json(self.path(self.meta_path))
 
     def task_rel(self, task):
-        return "coordination/tasks/" + identifier(task) + "/CURRENT_STATE.json"
+        return self.tasks_dir + "/" + identifier(task) + "/CURRENT_STATE.json"
 
     def task(self, task):
+        return self._read_task(task, self.config()["project"]["id"])
+
+    def _read_task(self, task, project_id):
+        # Reuse the identity validated under the current resume lock only.
         t = read_json(self.path(self.task_rel(task)))
-        require(t["project_id"] == self.config()["project"]["id"] and t["task_id"] == task,
+        require(t["project_id"] == project_id and t["task_id"] == task,
                 "Task belongs to another project or ID")
         return t
+
+    def view_only(self, item):
+        """A checkout may contain reviewed navigation, never a transferable worker."""
+        if not self.dot_team or item.is_symlink() or not item.is_dir():
+            return False
+        view = item / "TASK.md"
+        if (view.is_symlink() or not view.is_file() or (item / "CURRENT_STATE.json").exists() or
+                any(p != view for p in item.iterdir())):
+            return False
+        with view.open(encoding="utf-8") as stream:
+            return (stream.readline().strip() == "# " + identifier(item.name) and
+                    stream.readline().strip() == "<!-- team-workflow:task -->")
+
+    def task_view(self, t, pending=None):
+        if not self.dot_team:
+            return task_markdown(t)
+        # TASK.md is Git-facing. Keep machine state, evidence and grants private.
+        pending = pending or {}
+        lines = ["# " + t["task_id"], "<!-- team-workflow:task -->", "",
+                 f"{t['owner_role']} · {t['status']} · r{t['revision']} · {t['updated_at']}", "",
+                 shared_text(t["objective"]), "", "## 验收条件", ""]
+        lines += ["- " + shared_text(a) for a in t["acceptance"]]
+        if t["depends_on"]:
+            lines += ["", "## 依赖", ""] + [f"- [{d}](../{d}/TASK.md)" for d in t["depends_on"]]
+        if t.get("updates"):
+            lines += ["", "## 任务补充", ""]
+            for entry in t["updates"]:
+                rel = entry["path"]
+                data = pending[rel].encode() if rel in pending else self.path(rel).read_bytes()
+                require(digest(data) == entry["sha256"], "Task update was changed or removed")
+                u = json.loads(data)
+                lines += [f"- {u['update_id']} · {u['at']} · " + shared_text(u["message"])]
+                lines += ["  - " + shared_text(a) for a in u["acceptance"]]
+        if t["runs"]:
+            lines += ["", "## 执行记录", ""]
+        for run in t["runs"]:
+            line = f"- {run['run_id']} · {run['dispatch']}"
+            line += " · 已验收" if run["accepted"] else " · 未验收"
+            path = self.path(run["directory"] + "/RESULT.json")
+            if path.is_file() and (run["accepted"] or run.get("rejected")):
+                data = path.read_bytes()
+                require(digest(data) == (run.get("result_sha256") or run.get("rejected_result_sha256")),
+                        "Reviewed result changed")
+                result = json.loads(data)
+                line += " · " + result["outcome"] + " · " + shared_text(result["summary"])
+            lines.append(line)
+            if run.get("rejected"):
+                lines.append("  - " + shared_text(run["rejected"]))
+        if t.get("cancellation"):
+            lines += ["", t["cancellation"]["at"] + " · " + shared_text(t["cancellation"]["note"])]
+            if t["cancellation"].get("superseded_by"):
+                successor = identifier(t["cancellation"]["superseded_by"])
+                lines += [f"后续任务 [{successor}](../{successor}/TASK.md)"]
+        if t.get("archive", {}).get("active"):
+            lines += ["", "已归档"]
+        if t["history"]:
+            lines += ["", "## 状态历史", ""]
+            for h in t["history"]:
+                action = h["action"].split(":")[0].split(";")[0].split()
+                event = " ".join(action[:2] if action[0] in ("dispatch", "worker", "result", "scope") else action[:1])
+                ref = re.search(r"\b(run-[0-9a-f]{16}|U\d{4})\b", h["action"])
+                if event == "user":
+                    event = "update"
+                lines.append(f"- r{h['revision']} · {h['at']} · {event}" + (" " + ref.group() if ref else ""))
+        return "\n".join(lines) + "\n"
+
 
     def save_task(self, t, action, extra=None):
         t["revision"] += 1
@@ -330,7 +457,7 @@ class Project:
         t["history"].append({"revision": t["revision"], "at": t["updated_at"], "action": action})
         writes = dict(extra or {})
         writes[self.task_rel(t["task_id"])] = encoded(t)
-        writes["coordination/tasks/" + t["task_id"] + "/TASK.md"] = task_markdown(t)
+        writes[self.tasks_dir + "/" + t["task_id"] + "/TASK.md"] = self.task_view(t, writes)
         self.transaction(writes)
         return t
 
@@ -338,14 +465,16 @@ class Project:
         require(task["revision"] == revision, "Task revision conflict; reread state")
 
     def validate_task_inputs(self, task, paths):
-        derived = {self.task_rel(task), "coordination/tasks/" + task + "/TASK.md"}
+        derived = {self.task_rel(task), self.tasks_dir + "/" + task + "/TASK.md"}
         for rel in paths:
             self.path(rel)
+            require(not self.dot_team or canonical(rel).split("/")[0] not in ("team", "coordination"),
+                    "Use .team paths for workflow inputs")
             require(str(PurePosixPath(rel)) not in derived,
                     "Do not freeze this task's derived view/state as an input; use its contract and run artifacts")
 
     def validate_write_paths(self, paths, config):
-        protected = ["team/PROJECT.md", "team/DECISIONS.md", CONFIG, META, "AGENTS.md"]
+        protected = [self.project_path, self.decisions_path, self.config_path, self.meta_path, "AGENTS.md"]
         for role in config["roles"].values():
             protected.extend([role["profile"], role["context"]])
         for group in config["rules"].values():
@@ -353,19 +482,19 @@ class Project:
         for rel in paths:
             self.path(rel)
             first = PurePosixPath(rel).parts[0] if PurePosixPath(rel).parts else ""
-            require(first not in ("", "team", "coordination", ".codex", ".git", "AGENTS.md"),
+            require(first.casefold() not in ("", ".team", "team", "coordination", ".codex", ".git", "agents.md"),
                     "Workers cannot own shared instructions/state")
             require(not any(within(p, rel) or within(rel, p) for p in protected),
                     "Write scope overlaps configured shared context or rules")
 
     def init(self, name, goal, language, apply=False, keep_host_config=False):
         require(name.strip() and goal.strip() and language.strip(), "Name, goal and language are required")
-        if self.path(JOURNAL).exists():
+        if self.path(self.journal_path).exists():
             require(apply, "Interrupted initialization; use --apply to reconcile its saved transaction")
             with self.locked(create=True):
                 pass
             return self.init(name, goal, language, apply, keep_host_config)
-        if self.path(CONFIG).exists() and not self.path(JOURNAL).exists():
+        if self.path(self.config_path).exists() and not self.path(self.journal_path).exists():
             c = self.config()
             require((c["project"]["name"], c["project"]["goal"], c["project"]["output_language"]) ==
                     (name, goal, language), "Existing project differs; refusing to reset")
@@ -373,13 +502,20 @@ class Project:
         template = CORE / "assets/project-template"
         writes = {str(p.relative_to(template)): p.read_text(encoding="utf-8")
                   for p in template.rglob("*") if p.is_file()}
-        c = json.loads(writes[CONFIG])
+        if self.dot_team:
+            writes = {dot_path(name): text.replace("coordination/tasks", ".team/tasks")
+                      for name, text in writes.items()}
+        c = json.loads(writes[self.config_path])
+        if self.dot_team:
+            for role in c["roles"].values():
+                for key in ("profile", "context"):
+                    role[key] = dot_path(role[key])
         c["project"].update(id=str(uuid.uuid4()), name=name, goal=goal, output_language=language)
-        writes[CONFIG] = encoded(c)
-        writes[META] = encoded({"schema_version": SCHEMA, "project_id": c["project"]["id"],
+        writes[self.config_path] = encoded(c)
+        writes[self.meta_path] = encoded({"schema_version": SCHEMA, "project_id": c["project"]["id"],
                                "runtime_id": str(uuid.uuid4()), "context_revision": 1,
                                "applied_memory": [], "updated_at": now()})
-        writes["team/PROJECT.md"] = "# " + name + "\n\n目标：" + goal + "\n\n输出语言：" + language + "\n"
+        writes[self.project_path] = "# " + name + "\n\n目标：" + goal + "\n\n输出语言：" + language + "\n"
         preserved, existing_hashes = [], {}
         host_config = ".codex/config.toml"
         if self.path(host_config).is_file():
@@ -395,14 +531,21 @@ class Project:
             before = path.read_text(encoding="utf-8") if path.is_file() else ""
             existing_hashes[target] = hash_file(path)
             require(marker not in before, "Existing incomplete team entry; review before initializing")
-            writes[target] = before.rstrip() + "\n\n" + marker + "\n" + (CORE / "assets/entrypoints" / fragment).read_text()
+            text = (CORE / "assets/entrypoints" / fragment).read_text()
+            if self.dot_team:
+                text = text.replace("coordination/", ".team/")
+                if target == ".gitignore":
+                    text = text.replace("Git alone retains no task history.", "Git only retains reviewed TASK.md views.")
+                    text = text.replace("/.team/tasks/\n", "/.team/tasks/*/*\n!/.team/tasks/*/TASK.md\n"
+                                        "/.team/roles/*/memory-history/\n")
+            writes[target] = before.rstrip() + "\n\n" + marker + "\n" + text
         for rel in writes:
             if rel not in ("AGENTS.md", ".gitignore"):
                 require(not self.path(rel).exists(), "Initialization would overwrite " + rel)
         if not apply:
             return {"status": "preview", "files": sorted(writes), "preserved": preserved}
         with self.locked(create=True):
-            if self.path(CONFIG).exists():
+            if self.path(self.config_path).exists():
                 c = self.config()
                 require((c["project"]["name"], c["project"]["goal"], c["project"]["output_language"]) ==
                         (name, goal, language), "Existing project differs")
@@ -420,14 +563,16 @@ class Project:
     def bootstrap_local(self, new_runtime=False, apply=False):
         """Explicitly start a new local epoch; never invent missing execution history."""
         require(new_runtime, "Use --new-runtime to acknowledge this does not restore previous tasks or grants")
-        require(not self.path(JOURNAL).exists(), "Pending transaction: restore/recover the original local state first")
+        require(not self.path(self.journal_path).exists(), "Pending transaction: restore/recover the original local state first")
         c = self.config(require_state=False)
-        config_hash = hash_file(self.path(CONFIG))
-        require(not self.path(META).exists(), "Local state already exists; use resume, not bootstrap-local")
-        tasks = self.path("coordination/tasks")
-        require(not tasks.exists() or tasks.is_dir() and not any(tasks.iterdir()),
+        config_hash = hash_file(self.path(self.config_path))
+        require(not self.path(self.meta_path).exists(), "Local state already exists; use resume, not bootstrap-local")
+        tasks = self.path(self.tasks_dir)
+        require(not tasks.exists() or tasks.is_dir() and all(
+                    self.view_only(p) or (self.dot_team and p.name == "README.md" and not p.is_symlink() and p.is_file())
+                    for p in tasks.iterdir()),
                 "Existing task artifacts require a complete state backup; refusing to reset their runtime")
-        auth = "coordination/TEAM_AUTHORIZATION.json"
+        auth = self.state_dir + "/TEAM_AUTHORIZATION.json"
         if self.path(auth).exists():
             require(read_json(self.path(auth)) == {"schema_version": SCHEMA, "grants": []},
                     "Existing authorization requires recovery with its original runtime; refusing to reuse grants")
@@ -436,7 +581,7 @@ class Project:
                 "runtime_id": str(uuid.uuid4()), "context_revision": 1, "applied_memory": [],
                 "updated_at": stamp, "bootstrap": {"mode": "new-local-runtime", "at": stamp,
                 "note": "New local epoch. Previous tasks, grants and revision history were not restored."}}
-        writes = {META: encoded(meta)}
+        writes = {self.meta_path: encoded(meta)}
         if not self.path(auth).exists():
             writes[auth] = encoded({"schema_version": SCHEMA, "grants": []})
         result = {"status": "preview", "project_id": c["project"]["id"], "files": sorted(writes),
@@ -446,7 +591,7 @@ class Project:
         with self.locked():
             # Recheck every precondition under the write lock, including interrupted init/state.
             self.bootstrap_local(new_runtime=True)
-            require(hash_file(self.path(CONFIG)) == config_hash, "Project config changed; preview bootstrap-local again")
+            require(hash_file(self.path(self.config_path)) == config_hash, "Project config changed; preview bootstrap-local again")
             self.transaction(writes)
         return {**result, "status": "bootstrapped", "runtime_id": meta["runtime_id"]}
 
@@ -457,7 +602,8 @@ class Project:
             c = self.config()
             require(role in c["roles"] and c["roles"][role]["enabled"], "Role is not enabled")
             require(objective.strip() and acceptance and all(x.strip() for x in acceptance), "Task needs objective and acceptance")
-            require(not self.path(self.task_rel(task)).exists(), "Task already exists")
+            require(not self.path(self.task_rel(task)).exists() and
+                    not (self.dot_team and self.path(self.tasks_dir + "/" + task).exists()), "Task already exists")
             for dep in dependencies:
                 require(dep != task, "Task cannot depend on itself")
                 self.task(dep)
@@ -471,14 +617,14 @@ class Project:
                  "revision": 1, "status": "planned", "active_run": None, "runs": [], "history": [], "updated_at": now()}
             brief = "# " + task + "\n\n" + objective + "\n\n## Acceptance\n" + "\n".join("- " + x for x in acceptance) + "\n"
             self.transaction({self.task_rel(task): encoded(t),
-                              "coordination/tasks/" + task + "/BRIEF.md": brief,
-                              "coordination/tasks/" + task + "/TASK.md": task_markdown(t)})
+                              self.tasks_dir + "/" + task + "/BRIEF.md": brief,
+                              self.tasks_dir + "/" + task + "/TASK.md": self.task_view(t)})
             return t
 
     def updates(self, t):
         records = []
         for entry in t.get("updates", []):
-            expected_path = "coordination/tasks/" + t["task_id"] + "/updates/" + identifier(entry["update_id"]) + ".json"
+            expected_path = self.tasks_dir + "/" + t["task_id"] + "/updates/" + identifier(entry["update_id"]) + ".json"
             require(entry["path"] == expected_path, "Task update path mismatch")
             path = self.path(entry["path"])
             require(path.is_file() and hash_file(path) == entry["sha256"], "Task update was changed or removed")
@@ -511,7 +657,7 @@ class Project:
                       "inputs": new_inputs, "acceptance": list(acceptance)}
             content = encoded(record)
             require(len(content.encode()) <= MAX_FILE, "Task update too large; use a smaller message or input")
-            rel = "coordination/tasks/" + task + "/updates/" + update_id + ".json"
+            rel = self.tasks_dir + "/" + task + "/updates/" + update_id + ".json"
             require(not self.path(rel).exists(), "Task update already exists; do not overwrite")
             t.setdefault("updates", []).append({"update_id": update_id, "path": rel,
                                                  "sha256": digest(content.encode())})
@@ -536,16 +682,17 @@ class Project:
         c = self.config()
         require(role in c["roles"] and c["roles"][role]["enabled"], "Role is not enabled")
         r = c["roles"][role]
-        paths = [CONFIG, "team/PROJECT.md", "team/DECISIONS.md", r["profile"], r["context"],
-                 "coordination/TEAM_AUTHORIZATION.json"] + c["rules"]["project"]
+        paths = [self.config_path, self.project_path, self.decisions_path, r["profile"], r["context"],
+                 self.state_dir + "/TEAM_AUTHORIZATION.json"] + c["rules"]["project"]
         if role in ("cto", "senior-swe", "qa"):
             paths += c["rules"]["development"]
         if role == "cto":
             paths += c["rules"]["release"]
         if task:
-            paths += ["coordination/tasks/" + task["task_id"] + "/BRIEF.md"] + task["inputs"]
+            paths += [self.tasks_dir + "/" + task["task_id"] + "/BRIEF.md"] + task["inputs"]
             for entry, record in zip(task.get("updates", []), self.updates(task)):
-                paths += [entry["path"]] + record["inputs"]
+                inputs = record["inputs"]
+                paths += [entry["path"]] + ([dot_path(p) for p in inputs] if self.dot_team else inputs)
             # A newer prepared/stopped run may have no checkpoint. Use the newest saved recovery point.
             # Older runs remain indexed in INPUT.previous_runs; load other contents explicitly when needed.
             for previous in reversed(task["runs"]):
@@ -582,7 +729,7 @@ class Project:
             pack = self.context(t["owner_role"], t)
             updates = self.updates(t)
             run = "run-" + uuid.uuid4().hex[:16]
-            directory = "coordination/tasks/" + task + "/runs/" + run
+            directory = self.tasks_dir + "/" + task + "/runs/" + run
             pack.update(task_id=task, run_id=run, task_revision=revision + 1, objective=t["objective"],
                         acceptance=t["acceptance"] + [a for u in updates for a in u["acceptance"]],
                         task_inputs=list(dict.fromkeys(t["inputs"] + [p for u in updates for p in u["inputs"]])),
@@ -602,7 +749,7 @@ class Project:
                                                   directory + "/INPUT.md": markdown})
             return {"task": t, "run": r, "input": str(self.path(directory + "/INPUT.md"))}
 
-    def run(self, task, run):
+    def run(self, task, run, *, reading_history=False):
         t = self.task(task)
         matches = [r for r in t["runs"] if r["run_id"] == run]
         require(len(matches) == 1, "Unknown run")
@@ -614,7 +761,17 @@ class Project:
         pack = read_json(path)
         require(pack["project_id"] == t["project_id"] and pack["project_root"] == str(self.root), "Run identity mismatch")
         require(pack.get("runtime_id") == self.meta().get("runtime_id"), "Run belongs to a different local runtime")
-        require(pack["task_contract"] == {k: t[k] for k in pack["task_contract"]},
+        contract = dict(pack["task_contract"])
+        # Pre-migration snapshots retain their original bytes, hashes and source names.
+        if self.dot_team and pack.get("output_dir", "").startswith("coordination/tasks/"):
+            contract["inputs"] = [dot_path(p) for p in contract["inputs"]]
+        # Older stopped runs may predate a recorded scope change. Only input-show can
+        # read these immutable snapshots. All execution and review paths stay strict.
+        superseded = (reading_history and self.dot_team and r["dispatch"] == "stopped"
+                      and t["active_run"] != run and any(
+                          e["revision"] > pack["task_revision"] and e["action"].startswith("scope updated:")
+                          for e in t["history"]))
+        require(superseded or contract == {k: t[k] for k in contract},
                 "Task contract changed during execution; reconcile its scope explicitly")
         return t, r, pack
 
@@ -634,7 +791,7 @@ class Project:
 
     def input_show(self, task, run, file=None, section=None, start_line=None, end_line=None, outline=False):
         with self.locked():
-            _, _, pack = self.run(task, run)
+            _, _, pack = self.run(task, run, reading_history=True)
             if file is None:
                 require(not (section or start_line is not None or end_line is not None or outline),
                         "Source selectors require --file")
@@ -720,14 +877,14 @@ class Project:
             for p in proposals:
                 p["target"] = canonical(p.get("target"))
                 p["sources"] = [canonical(s) for s in p.get("sources", [])]
-                require(p.get("target") in (role["context"], "team/DECISIONS.md"), "Invalid memory target")
+                require(p.get("target") in (role["context"], self.decisions_path), "Invalid memory target")
                 require(isinstance(p.get("content"), str) and p["content"].strip(), "Empty memory proposal")
                 require(p.get("sources") and all(s in [e["path"] for e in result["evidence"]] for s in p["sources"]),
                         "Memory proposal needs submitted evidence sources")
             target = r["directory"] + "/RESULT.json"
             content = encoded(result)
             require(len(content.encode()) <= MAX_FILE, "Result too large; keep detailed materials in evidence files")
-            receipt = "coordination/tasks/" + task + "/submissions/" + run + ".json"
+            receipt = self.tasks_dir + "/" + task + "/submissions/" + run + ".json"
             receipt_data = {"project_id": t["project_id"], "task_id": task, "run_id": run,
                             "sha256": digest(content.encode())}
             if self.path(target).exists():
@@ -741,7 +898,7 @@ class Project:
 
     def result(self, r, pack):
         path = self.path(r["directory"] + "/RESULT.json")
-        receipt = read_json(self.path("coordination/tasks/" + pack["task_id"] + "/submissions/" + pack["run_id"] + ".json"))
+        receipt = read_json(self.path(self.tasks_dir + "/" + pack["task_id"] + "/submissions/" + pack["run_id"] + ".json"))
         require(receipt == {"project_id": pack["project_id"], "task_id": pack["task_id"],
                             "run_id": pack["run_id"], "sha256": hash_file(path)},
                 "Submitted result changed or receipt mismatched")
@@ -814,11 +971,11 @@ class Project:
                 require(key not in m["applied_memory"], "Memory already applied")
                 p = {**result["memory_proposals"][index]}
                 p["target"] = canonical(p["target"])
-                require(p["target"] in (role["context"], "team/DECISIONS.md"), "Memory target changed")
+                require(p["target"] in (role["context"], self.decisions_path), "Memory target changed")
                 require(p["target"] not in writes, "Apply at most one proposal per target in a transaction")
                 text = p["content"].rstrip() + "\n"
                 provenance = "\n<!-- accepted " + key + "; evidence: " + ", ".join(p["sources"]) + " -->\n"
-                if p["target"] == "team/DECISIONS.md":
+                if p["target"] == self.decisions_path:
                     text = self.path(p["target"]).read_text().rstrip() + "\n\n" + text
                 writes[p["target"]] = text + provenance
                 m["applied_memory"].append(key)
@@ -848,7 +1005,7 @@ class Project:
             m["context_revision"] += 1
             m["updated_at"] = now()
             m["last_review"] = review_note
-            writes[META] = encoded(m)
+            writes[self.meta_path] = encoded(m)
             self.transaction(writes)
             return m
 
@@ -931,14 +1088,14 @@ class Project:
             if pack.get("updates", []) != t.get("updates", []):
                 action = "reconcile_task_update"
                 active["input_warning"] = "User information was added after this run's input; reconcile before accepting or restarting"
-        cancelled_dependencies = [dep for dep in t["depends_on"] if self.task(dep)["status"] == "cancelled"]
+        cancelled_dependencies = [dep for dep in t["depends_on"] if self._read_task(dep, t["project_id"])["status"] == "cancelled"]
         if cancelled_dependencies and t["status"] not in ("completed", "cancelled"):
             action = "resolve_cancelled_dependency"
         summary = {"task_id": t["task_id"], "role": t["owner_role"], "objective": t["objective"],
                    "status": t["status"], "revision": t["revision"], "next_action": action,
                    "archive": t.get("archive"), "cancellation": t.get("cancellation"),
-                   "task_view": "coordination/tasks/" + t["task_id"] + "/TASK.md"
-                                if self.path("coordination/tasks/" + t["task_id"] + "/TASK.md").is_file() else None,
+                   "task_view": self.tasks_dir + "/" + t["task_id"] + "/TASK.md"
+                                if self.path(self.tasks_dir + "/" + t["task_id"] + "/TASK.md").is_file() else None,
                    "active_run": active, "depends_on": t["depends_on"],
                    "cancelled_dependencies": cancelled_dependencies,
                    "updates": [{**entry, "at": record["at"], "message": record["message"],
@@ -959,16 +1116,16 @@ class Project:
             c = self.config()
             context = self.context(role)
             tasks, errors = [], []
-            directory = self.path("coordination/tasks")
+            directory = self.path(self.tasks_dir)
             if directory.exists():
                 items = [directory / identifier(selected_task)] if selected_task else sorted(directory.iterdir())
                 for item in items:
                     try:
                         require(not item.is_symlink(), "Task directory is a symlink")
-                        if not item.is_dir():
+                        if not item.is_dir() or self.view_only(item):
                             continue
                         require(self.path(self.task_rel(item.name)).is_file(), "Incomplete task directory")
-                        t = self.task(item.name)
+                        t = self._read_task(item.name, c["project"]["id"])
                         if role != "gm" and t["owner_role"] != role:
                             continue
                         if t.get("archive", {}).get("active") and not (include_archived or selected_task):
@@ -991,6 +1148,7 @@ def main():
     parser.add_argument("--compact", action="store_true", help="Return concise views; stored records are unchanged")
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("init")
+    p.add_argument("--layout", choices=("dot-team",), help="Use .team for a new single-directory project")
     for field in ("name", "goal", "language"):
         p.add_argument("--" + field, required=True)
     p.add_argument("--apply", action="store_true")
@@ -1022,6 +1180,7 @@ def main():
         if command == "task-archive":
             p.add_argument("--memory-review", required=True)
     p = sub.add_parser("context-pack")
+    p.add_argument("--known-context", help="In compact mode, omit an unchanged role index. Never checks tasks.")
     p.add_argument("--role", required=True)
     p = sub.add_parser("input-show")
     p.add_argument("--task", required=True)
@@ -1064,7 +1223,7 @@ def main():
         command_parser.add_argument("--compact", action="store_true", default=argparse.SUPPRESS)
     args = parser.parse_args()
     try:
-        project = Project(args.project)
+        project = Project(args.project, dot_team=getattr(args, "layout", None) == "dot-team")
         if args.command == "init":
             result = project.init(args.name, args.goal, args.language, args.apply, args.keep_host_config)
         elif args.command == "bootstrap-local":
@@ -1073,7 +1232,11 @@ def main():
             result = project.resume(args.role, args.include_archived, args.task)
         elif args.command == "task-show":
             with project.locked():
-                result = task_markdown(project.task(args.task))
+                folder = project.path(project.tasks_dir + "/" + identifier(args.task))
+                if project.view_only(folder):
+                    result = (folder / "TASK.md").read_text(encoding="utf-8")
+                else:
+                    result = project.task_view(project.task(args.task))
         elif args.command == "memory-review":
             result = project.memory_review(args.role)
         elif args.command == "task-cancel":
@@ -1085,6 +1248,11 @@ def main():
         elif args.command == "context-pack":
             with project.locked():
                 result = project.context(args.role)
+            if args.known_context is not None:
+                require(args.compact, "--known-context requires --compact")
+                if args.known_context == context_key(result):
+                    result = {"context_key": args.known_context, "role": args.role,
+                              "unchanged": True, "tasks_checked": False}
         elif args.command == "task-create":
             result = project.create(args.task, args.role, args.objective, args.acceptance, args.input, args.write_path, args.depends_on)
         elif args.command == "task-update":

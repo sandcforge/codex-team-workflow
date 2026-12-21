@@ -2,7 +2,7 @@
 name: team-workflow
 description: 用分层项目文件恢复角色工作，维护跨任务记忆、任务交接与归档；支持 GM 调度和直接角色对话，包括 UI/UX、Senior SWE 或 QA。用于团队初始化、任务补充、交接、记忆整理和断点恢复；普通问答和微小修改不强制委派。
 metadata:
-  version: 0.3.4
+  version: 0.3.5
 ---
 
 # Team Workflow
@@ -35,12 +35,12 @@ PROFILE 不是全局 AGENTS.md：通用方法放 Skill，项目角色定制留�
 - Senior SWE 对应 [senior-swe](references/methods/senior-swe.md)，负责实现、自测和修复。
 - QA 对应 [qa](references/methods/qa.md)，负责独立端到端验证、回归和复测。
 
-直接对话先用 `--compact resume --role <角色 ID>` 恢复。收到任务 INPUT 时先按下方协议核对身份与来源，再读本角色方法。按[协作流程](references/workflow.md)保存 CHECKPOINT，用 `submit` 提交 RESULT，向 GM 回报交付、证据路径及未通过项。worker 不递归派发。
+直接问答、简短计划、单人低风险小改按 [最小恢复范围](references/bootstrap.md) 使用 context-pack 或复用已读资料，不建任务树。收到任务 INPUT 时先按下方协议核对身份与来源，再读本角色方法。按[协作流程](references/workflow.md)保存 CHECKPOINT，用 `submit` 提交 RESULT，向 GM 回报交付、证据路径及未通过项。worker 不递归派发。
 
 ## 执行原则
 
 1. 核对当前项目根目录及 project_id。只加载该项目及本任务所需资料；通用 Skill 可共用，不导入其他项目的聊天或业务记录。
-2. GM 用 `scripts/team.py --project <绝对路径> --compact resume` 恢复；前台角色加 `--role cto` 等，仅载入自己的资料与任务。新 subagent 先 `check-run`，再用 `input-show --task ID --run RUN` 读取任务合同与来源索引；按需读取冻结来源，不整包输出 INPUT.json。
+2. 接管或调度时 GM 用 `scripts/team.py --project <绝对路径> --compact resume` 恢复；前台角色加 `--role cto` 等，仅载入自己的资料与任务。新 subagent 先 `check-run`，再用 `input-show --task ID --run RUN` 读取任务合同与来源索引；按需读取冻结来源，不整包输出 INPUT.json。
 3. 委派使用当前环境原生 subagent 工具，明确不继承父聊天历史。角色登记、职责小改和简单状态查询由 GM 直接处理；除用户明确要求，不单独启动角色做就绪确认。只为有独立交付的任务委派，不为每项工作启动全员。用户或项目适用指令授权这种团队工作时，在该范围内推进，无需逐次重复申请。
 4. GM 负责共享上下文和任务状态；worker 只写本次交付目录及明确分配的源码路径，并提交结果与候选知识。先落盘再回报。
 5. 用户要求 plan first 时仅交付计划。已有授权不重复询问；模板、角色名和文件记录不扩大用户授权。

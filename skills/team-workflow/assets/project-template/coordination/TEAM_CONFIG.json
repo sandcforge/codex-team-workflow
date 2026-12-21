@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "template_version": "0.3.4",
-  "workflow_version": "0.3.4",
+  "template_version": "0.3.5",
+  "workflow_version": "0.3.5",
   "project": {
     "id": null,
     "name": null,

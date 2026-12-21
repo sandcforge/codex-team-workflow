@@ -1,5 +1,17 @@
 # 项目初始化与冷启动
 
+## 选择最小恢复范围
+
+非受管的问答、简短计划和单人小改用 `--compact context-pack --role ROLE`，按需读索引中的资料。已加载且无变化时直接复用。同一会话需确认变化时可附加 `--known-context KEY`，KEY 取上次同项目、同角色的 compact resume 或 context-pack 的 context_key。命中仅表示角色资料未变。源码、页面、任务和执行状态仍须按问题查证。上下文丢失后重新加载。
+
+单个任务用 `--compact resume --role ROLE --task ID`。接管、调度、清理和全局状态查询先完整恢复。worker 仍先 check-run。项目有更严格规定时按项目执行。
+
+## 单目录项目
+
+存在 `.team/TEAM_CONFIG.json` 时，CLI 自动在 `.team/` 内工作。已有运行直接 `--compact resume`。全新检出只有共享记录时，可按下文预览、执行 `bootstrap-local --new-runtime`。保留任务目录中的共享 `TASK.md`，新运行不会继承旧任务或授权。可用 `task-show --task ID` 查看已有记录。
+
+新项目可在初始化命令中指定 `init --layout dot-team`，预览与应用使用同一选项。现有旧布局的项目继续按原路径运行。两处同时存在配置时先解决目录冲突，CLI 不会自动合并状态或建第二套目录。
+
 ## 新项目
 
 先核对用户指定的项目和目录，仅在该项目内操作。CLI 需要 Python 3.9+ 和 POSIX 文件锁（macOS/Linux）。从当前 Skill 目录定位 `scripts/team.py`，不要假定 shell 已配置别名。

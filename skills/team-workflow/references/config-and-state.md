@@ -1,6 +1,12 @@
 # 数据与 CLI 契约
 
-包版本 `0.3.4`，项目 schema 为 `2`。`scripts/team.py` 使用 Python 3.9+ 标准库与 POSIX flock；当前支持 macOS/Linux。不存在模型 API、后台守护进程或自动对外操作。
+包版本 `0.3.5`，项目 schema 为 `2`。`scripts/team.py` 使用 Python 3.9+ 标准库与 POSIX flock；当前支持 macOS/Linux。不存在模型 API、后台守护进程或自动对外操作。
+
+## 单目录布局
+
+`.team/TEAM_CONFIG.json` 存在时，下表和示例中的 `coordination/` 与 `team/` 对应 `.team/`，角色文件在 `.team/roles/<role>/`。新项目使用 `init --layout dot-team` 可选择此布局。旧布局仍兼容。命令统一使用项目根目录，交付路径以当次 INPUT 为准。任务源码写入范围不得包含 `.team/`。
+
+单目录模式的 `.team/tasks/<id>/CURRENT_STATE.json` 是唯一执行状态。CLI 在同一事务中维护供 Git 审阅的 `TASK.md`，只记录目标、条件、变更、执行摘要和历史。提交前复核自由文本。原始快照、授权、回执、锁、运行状态和记忆审查历史保留在本地。只有共享 `TASK.md` 的目录允许在新工作区保留，`task-show` 可查阅，`resume` 不调度此类任务，原任务号不可复用。
 
 ## 唯一来源
 
@@ -43,7 +49,7 @@ task-cancel --task ID --expected-revision N --note REASON
 memory-review --role cto
 task-archive --task ID --expected-revision N --note REASON --memory-review TRIAGE
 task-unarchive --task ID --expected-revision N --note REASON
-context-pack --role pm
+context-pack --role pm [--compact --known-context KEY]
 input-show --task F001 --run RUN
 input-show --task F001 --run RUN --file relative/file.md
            [--outline | --section "Exact heading" | --start-line N --end-line M]

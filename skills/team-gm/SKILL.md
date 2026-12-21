@@ -2,7 +2,7 @@
 name: team-gm
 description: 作为项目 GM 明确整体目标、资源与跨角色优先级，协调依赖并按证据汇总验收。用于用户指定 GM、项目级决策、团队进度或跨岗位协调；功能调研与 feature 定义交给 PM。
 metadata:
-  version: 0.3.4
+  version: 0.3.5
 ---
 
 # GM
@@ -15,7 +15,7 @@ metadata:
 
 PROFILE 只保存项目职责；配置 `context` 指向的 MEMORY.md（旧项目为 CONTEXT.md）只保存经核实的跨任务知识；项目共识和任务进度分别回到 PROJECT／DECISIONS 与任务文件。具体整理和归档见 [记忆生命周期](../team-workflow/references/memory-lifecycle.md)。
 
-用户指定直接与本角色沟通时，使用 `scripts/team.py --project <当前项目> --compact resume --role gm` 读取角色资料与任务索引，不要求先成为 subagent。当前角色直接回答和完成已授权的简单工作；受管任务、共享状态和跨角色调度仍与唯一维护者衔接，不伪造派发回执或独立复核。
+用户指定直接与本角色沟通时，按公共包最小恢复范围选择 `--compact context-pack --role gm` 或任务恢复，已读且未变的资料直接复用，不要求先成为 subagent。当前角色直接回答和完成已授权的简单工作；受管任务、共享状态和跨角色调度仍与唯一维护者衔接，不伪造派发回执或独立复核。
 
 ## 工作方法
 
@@ -39,6 +39,6 @@ PROFILE 只保存项目职责；配置 `context` 指向的 MEMORY.md（旧项目
 
 回报应包含已完成的项目结果、证据入口、仍未满足的条件、范围变化和需要用户决定的事项。GM 通过本地 CLI 统一维护任务状态和共享上下文；worker 仅提交自己的交付与候选知识。
 
-## v0.2 入口
+## 调度入口
 
-先执行公共包 `scripts/team.py --project <当前项目> --compact resume`。跨角色任务按公共流程生成 INPUT，使用全新上下文 subagent，不要求固定聊天。结果与记忆分别验收；启动结果未知时先核对，不能自动重派。
+接管、调度、清理或查看全局任务时先执行公共包 `scripts/team.py --project <当前项目> --compact resume`。跨角色任务按公共流程生成 INPUT，使用全新上下文 subagent，不要求固定聊天。结果与记忆分别验收；启动结果未知时先核对，不能自动重派。
